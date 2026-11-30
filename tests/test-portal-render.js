@@ -169,6 +169,10 @@ function measure() {
   if (out.note) { out.note.color = nc(out.note.color); }
   if (out.title) { out.title.color = nc(out.title.color); }
   out.cardBg = nc(out.cardBg);
+  const lab = q(".hl-tabpanel h2, .hl-otp-head").filter(vis)[0];
+  out.label = lab && { color: nc(getComputedStyle(lab).color), size: getComputedStyle(lab).fontSize };
+  const ebl = document.querySelector(".hl-p-body > [data-hl='property_name']");
+  out.eyebrowColor = ebl && nc(getComputedStyle(ebl).color);
   out.tabs.forEach(t => { t.color = nc(t.color); });
   if (out.band) { out.band.bg = nc(out.band.bg); out.band.fg = nc(out.band.fg); out.band.date = nc(out.band.date); }
   return out;
@@ -246,6 +250,9 @@ function measure() {
            m.select && m.select.fontSize === "16px" && m.select.h >= 44);
       }
 
+      ok(tag + "small labels (card titles, the development name) read on the card (>= 4.5:1: " +
+         (m.label && contrast(m.label.color, m.cardBg).toFixed(2)) + ", " + contrast(m.eyebrowColor, m.cardBg).toFixed(2) + ")",
+         m.label && contrast(m.label.color, m.cardBg) >= 4.5 && contrast(m.eyebrowColor, m.cardBg) >= 4.5);
       ok(tag + "heading: the development above, the home large beneath",
          m.heading.order && m.heading.eyebrow === NAMES[slug] && m.heading.home === "Home 7");
       ok(tag + "the home is large (>= 40px) and the development is a small label (14px)",

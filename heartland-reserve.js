@@ -3240,8 +3240,9 @@
      WHY HERE AND NOT IN THE PAGE EMBED. The shared portal CSS is a <style> in a Webflow
      embed, which only changes with a Designer edit and a live publish. This rides with the
      bundle instead: it ships with a commit and a pin, can be reverted by repinning, and is
-     tested. It is written ONE ATTRIBUTE DEEPER than the embed's rules (the root carries
-     data-hl-read, so every selector here is 0,3,x against the embed's 0,2,x) rather than
+     tested. It is written DEEPER than the embed's rules and than the skin's below
+     (the root carries data-hl-read and the attribute is written twice, so every selector
+     here is at least 0,4,x against the embed's 0,2,x and the skin's 0,3,1) rather than
      with !important, so nothing is fought and a later Designer rule can still win by being
      more specific.
 
@@ -3252,14 +3253,16 @@
   var readCssDone = false;
 
   function readCss() {
-    var S = "[data-hl-portal][data-hl-read]";
+    var S = "[data-hl-portal][data-hl-read][data-hl-read]";
     return [
       S + "{--hl-r-ink:var(--hl-k-ink,var(--hl-ink,#2a2724));" +
         "--hl-r-2nd:var(--hl-k-soft,color-mix(in srgb,var(--hl-r-ink) 80%,#fff));" +
         "--hl-r-paper:var(--hl-k-paper,var(--hl-paper,#f8f6f2));" +
         "--hl-r-sand:var(--hl-k-sand,var(--hl-sand,#efeae3));" +
         "--hl-r-dark:var(--hl-k-dark,var(--hl-dark,var(--hl-r-ink)));" +
-        "--hl-r-accent:var(--hl-k-accent,var(--hl-accent,var(--hl-secondary,#845e46)));" +
+        /* A label's accent, darkened toward ink: the themes' own accents (Sanford A9754B, Polaris BF7160,
+           Outeniqua 947D5C) are 3.7-3.9:1 on white, which is fine for a line and not for 13px text. */
+        "--hl-r-accent:color-mix(in srgb,var(--hl-k-accent,var(--hl-accent,var(--hl-secondary,#845e46))) 60%,var(--hl-r-ink));" +
         "--hl-r-done:var(--hl-success,#1c7a3e);" +
         "--hl-r-pill:var(--hl-k-btn-r,var(--hl-button-radius,999px));" +
         "--hl-r-body:var(--hl-k-body,var(--hl-font-body,inherit));" +
