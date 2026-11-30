@@ -389,7 +389,7 @@
      cent - 999999.995 renders as 999,999.99 one way and 1,000,000.00 the other.
      Same routine as build_otp_url, so a figure shown here and a figure on the OTP
      cannot differ by a cent. THIS IS FORMATTING, NOT ARITHMETIC. */
-  function money(cents) {
+  function money(cents, opts) {
     var n = Math.round(Number(cents));
     if (!isFinite(n)) { return ""; }
     var neg = n < 0;
@@ -404,6 +404,12 @@
       if (c % 3 === 0 && k > 0) { out = " " + out; }
     }
     /* Heartland rand format (3 Nov 2026): R, ORDINARY spaces, comma before cents - R 3 595 000,00. Never a non-breaking space (it breaks the values Zoho Sign and the CRM receive), never toLocaleString / Intl (en-ZA emits non-breaking spaces). */
+    /* WHOLE RAND, NO CENTS (portal readability, 30 Nov 2026). The reserve flow still calls
+       money(c) with no options and keeps ",00" - it is live and selling, and its figures are
+       checked against the OTP to the cent. The portal passes {whole:true}: a price that is a
+       whole number of rand reads R 8 895 000, and a figure that really has cents keeps them
+       (R 4 120,88), because dropping them would misstate it. */
+    if (opts && opts.whole && frac === "00") { return (neg ? "-R " : "R ") + out; }
     return (neg ? "-R " : "R ") + out + "," + frac;
   }
 
@@ -421,9 +427,9 @@
     return cur;
   }
 
-  function display(p, v) {
+  function display(p, v, opts) {
     if (v === null || v === undefined || v === "") { return "\u2014"; }
-    if (/_cents$/.test(p)) { return money(v); }
+    if (/_cents$/.test(p)) { return money(v, opts); }
     return String(v);
   }
 
@@ -440,7 +446,7 @@
     return out;
   }
 
-  function renderDisplays(root, data, onMissing) {
+  function renderDisplays(root, data, onMissing, opts) {
     var els = within(root, "[data-hl]");
     for (var i = 0; i < els.length; i++) {
       var p = els[i].getAttribute("data-hl");
@@ -449,7 +455,7 @@
         if (onMissing) { onMissing(p); }
         continue;                       // leave the Designer's own copy in place
       }
-      els[i].textContent = display(p, v);
+      els[i].textContent = display(p, v, opts);
     }
 
     var attrs = within(root, "[data-hl-attr]");
@@ -3218,6 +3224,152 @@
   });
 
 
+  /* --------------------------------------------------------------- readability */
+
+  /* THE PORTAL, READABLE (30 Nov 2026). The design pass (canvas rules "ptRules"):
+       - body text Manrope-weight 500 at 16px (it was lighter, at 13-15px), secondary text
+         darker (it sat at opacity .45-.75, which fails 4.5:1 on the card white);
+       - tabs in sentence case at 16px, not 12px tracked capitals; the accent face is kept
+         for small labels only;
+       - the development name above, the home large beneath it;
+       - the CURRENT step's action is the one solid button (and is repeated in the countdown
+         band); a later step's action is outlined until it becomes current; done steps are
+         ticked green and carry no button;
+       - every button 44-48px tall.
+
+     WHY HERE AND NOT IN THE PAGE EMBED. The shared portal CSS is a <style> in a Webflow
+     embed, which only changes with a Designer edit and a live publish. This rides with the
+     bundle instead: it ships with a commit and a pin, can be reverted by repinning, and is
+     tested. It is written ONE ATTRIBUTE DEEPER than the embed's rules (the root carries
+     data-hl-read, so every selector here is 0,3,x against the embed's 0,2,x) rather than
+     with !important, so nothing is fought and a later Designer rule can still win by being
+     more specific.
+
+     EVERY COLOUR AND FONT IS A TOKEN. Nothing below names a hex except as the last-resort
+     fallback inside var(), so Polaris, Sanford and Outeniqua get the same layout in their
+     own look. The one token this adds is --hl-success (done ticks), which no theme sets yet:
+     it falls back to the green the design uses. */
+  var readCssDone = false;
+
+  function readCss() {
+    var S = "[data-hl-portal][data-hl-read]";
+    return [
+      S + "{--hl-r-ink:var(--hl-k-ink,var(--hl-ink,#2a2724));" +
+        "--hl-r-2nd:var(--hl-k-soft,color-mix(in srgb,var(--hl-r-ink) 80%,#fff));" +
+        "--hl-r-paper:var(--hl-k-paper,var(--hl-paper,#f8f6f2));" +
+        "--hl-r-sand:var(--hl-k-sand,var(--hl-sand,#efeae3));" +
+        "--hl-r-dark:var(--hl-k-dark,var(--hl-dark,var(--hl-r-ink)));" +
+        "--hl-r-accent:var(--hl-k-accent,var(--hl-accent,var(--hl-secondary,#845e46)));" +
+        "--hl-r-done:var(--hl-success,#1c7a3e);" +
+        "--hl-r-pill:var(--hl-k-btn-r,var(--hl-button-radius,999px));" +
+        "--hl-r-body:var(--hl-k-body,var(--hl-font-body,inherit));" +
+        "--hl-r-label:var(--hl-k-label,var(--hl-font-accent,var(--hl-r-body)));" +
+        "--hl-r-display:var(--hl-k-display,var(--hl-font-display,inherit));" +
+        "font-family:var(--hl-r-body);font-size:1rem;font-weight:500;line-height:1.55}",
+
+      /* BODY AND SECONDARY TEXT. Opacity is not a colour: it dilutes whatever is behind it,
+         so the same .75 was a different grey on every card. Replaced by one darker token. */
+      S + " .hl-note," + S + " .hl-lede," + S + " .hlp-lede," + S + " .hlp-muted," +
+        S + " .hl-tabpanel section>p," + S + " .hl-due-date," + S + " .hlp-empty," +
+        S + " .hl-otp-copy," + S + " .hl-p-loading .hl-lede," + S + " .hlp-shot-cap," +
+        S + " .hl-step-act+.hl-note{" +
+        "font-family:var(--hl-r-body);font-size:1rem;font-weight:500;line-height:1.55;" +
+        "opacity:1;color:var(--hl-r-2nd)}",
+      S + " .hlp-shot-cap{letter-spacing:0;text-transform:none}",
+      S + " .hl-tabpanel h3{font-size:.8125rem;font-weight:700;opacity:1;color:var(--hl-r-2nd)}",
+      /* Small labels keep the accent face. */
+      S + " .hl-tabpanel h2," + S + " .hl-otp-head," + S + " .hlp-contacts-h," + S + " .hl-eyebrow{" +
+        "font-family:var(--hl-r-label);font-size:.8125rem;font-weight:400;opacity:1;" +
+        "color:var(--hl-r-accent)}",
+
+      /* THE TABS. 16px, sentence case, a 44px target, the current one underlined in ink
+         (the sage primary is 3:1 on white - an underline can be pale, text cannot). */
+      S + " .hlp-nav-link{display:inline-flex;align-items:center;min-height:2.75rem;" +
+        "padding:.5rem 1rem;font-family:var(--hl-r-body);font-size:1rem;font-weight:600;" +
+        "letter-spacing:0;text-transform:none;opacity:1;color:var(--hl-r-2nd);" +
+        "border-bottom-width:3px}",
+      S + " .hlp-nav-link:hover{color:var(--hl-r-ink)}",
+      S + " .hlp-nav-link.is-here{font-weight:700;color:var(--hl-r-ink);" +
+        "border-bottom-color:var(--hl-r-ink)}",
+      S + " .hl-nav-select{font-family:var(--hl-r-body);font-size:1rem;font-weight:600;" +
+        "min-height:2.75rem;color:var(--hl-r-ink)}",
+
+      /* THE HEADING: the development above, the home large beneath. */
+      S + " .hl-p-body>.hl-eyebrow{font-size:.875rem;letter-spacing:.1em;margin-bottom:.375rem}",
+      S + " .hl-p-body>.hl-title{font-family:var(--hl-r-display);font-size:clamp(2.5rem,6vw,3.5rem);" +
+        "line-height:1.05;letter-spacing:-.01em;margin-bottom:.5rem;color:var(--hl-r-ink)}",
+
+      /* THE COUNTDOWN BAND: the one dark moment, with the current step's action in it. */
+      S + " .hl-due{background-color:var(--hl-r-dark);color:var(--hl-r-paper);" +
+        "border-color:var(--hl-r-dark)}",
+      S + " .hl-due .hl-clock-cap{color:var(--hl-r-paper);opacity:.85;font-family:var(--hl-r-label);" +
+        "font-size:.8125rem;font-weight:400;letter-spacing:.1em;text-transform:uppercase}",
+      S + " .hl-due .hl-clock-label{opacity:.85}",
+      S + " .hl-due .hl-due-date{color:var(--hl-r-paper);opacity:.9}",
+      S + " .hl-due .hl-band-cta{margin-left:auto}",
+
+      /* BUTTONS. One shape, 48px (3rem) tall, so no button is hand-sized. Solid is ink on
+         paper; outline is ink on nothing; the band's is paper on the dark. Text is 16px/700. */
+      S + " .hl-btn," + S + " .hl-step-btn," + S + " .hl-band-cta{" +
+        "box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;" +
+        "gap:.625rem;min-height:3rem;max-width:100%;padding:0 1.375rem;margin:0;" +
+        "border:1.5px solid var(--hl-r-ink);border-radius:var(--hl-r-pill);" +
+        "background-color:var(--hl-r-ink);color:var(--hl-r-paper);" +
+        "font-family:var(--hl-r-body);font-size:1rem;font-weight:700;line-height:1.2;" +
+        "letter-spacing:0;text-transform:none;text-decoration:none;text-align:center;cursor:pointer}",
+      S + " .hl-btn:hover," + S + " .hl-step-btn:hover{background-color:var(--hl-r-ink);" +
+        "color:var(--hl-r-paper);text-decoration:none;opacity:.9}",
+      S + " [data-hl-variant=outline]," + S + " [data-hl-variant=outline]:hover{" +
+        "background-color:transparent;color:var(--hl-r-ink);opacity:1}",
+      S + " .hl-band-cta{border-color:var(--hl-r-paper);background-color:var(--hl-r-paper);" +
+        "color:var(--hl-r-ink)}",
+      S + " .hl-band-cta:hover{opacity:.9}",
+      S + " .hl-step-btn:after," + S + " .hl-band-cta:after{content:\"\\2192\";font-size:1em;line-height:1}",
+      S + " .hl-btn:focus-visible," + S + " .hl-step-btn:focus-visible," + S + " .hl-band-cta:focus-visible," +
+        S + " .hlp-nav-link:focus-visible{outline:2px solid var(--hl-r-accent);outline-offset:2px}",
+
+      /* THE STEPS. Done is a green tick, the current one is a raised card, a later one is
+         legible (it was .45 opacity) but quieter in weight. */
+      S + " .hl-substep{opacity:1;padding:1rem 1.25rem;border-radius:var(--hl-radius,.25rem);" +
+        "grid-column-gap:.875rem}",
+      S + " .hl-substep.is-active{background-color:var(--hl-r-sand);" +
+        "border:1.5px solid var(--hl-r-ink);padding:1.25rem}",
+      S + " .hl-substep-title{font-family:var(--hl-r-body);font-size:1.1875rem;font-weight:700;line-height:1.3;color:var(--hl-r-ink)}",
+      S + " .hl-substep.is-todo .hl-substep-title{color:var(--hl-r-2nd)}",
+      S + " .hl-substep-mark{box-sizing:border-box;width:1.75rem;height:1.75rem;margin-top:0;" +
+        "border-width:2px;display:inline-flex;align-items:center;justify-content:center}",
+      S + " .hl-substep-mark.is-done{background-color:var(--hl-r-done);border-color:var(--hl-r-done)}",
+      S + " .hl-substep-mark.is-done:after{content:\"\\2713\";font-size:.9375rem;font-weight:700;" +
+        "color:#fff;line-height:1}",
+      S + " .hl-substep-mark.is-active{background-color:var(--hl-r-ink);border-color:var(--hl-r-ink)}",
+      S + " .hl-step-act{margin-top:.75rem;gap:.75rem}",
+
+      /* PRICES never wrap: a figure split across two lines reads as two. */
+      S + " [data-hl$=_cents]{white-space:nowrap;font-variant-numeric:tabular-nums}",
+
+      /* A phone: the button may use the width the tick column took, so "Sign the Offer to
+         Purchase" stays on one line at 48px instead of wrapping into a taller button. */
+      "@media (max-width:480px){" + S + " .hl-step-act{margin-left:-2.625rem}" +
+        S + " .hl-btn," + S + " .hl-step-btn," + S + " .hl-band-cta{padding:0 1rem}}"
+    ].join("\n");
+  }
+
+  /* Idempotent, and a no-op where there is no portal. Called from render() so the stamp
+     lands before the first paint of a real reservation. */
+  function readInit() {
+    var root = d.querySelector("[data-hl-portal]");
+    if (!root) { return false; }
+    root.setAttribute("data-hl-read", "");
+    if (!readCssDone && !d.querySelector("style[data-hl-read-css]")) {
+      var st = d.createElement("style");
+      st.setAttribute("data-hl-read-css", "");
+      st.textContent = readCss();
+      (d.head || d.documentElement).appendChild(st);
+    }
+    readCssDone = true;
+    return true;
+  }
+
   /* --------------------------------------------------------------- presentation */
 
   /* Script-drawn markup owns its CSS. The Designer never sees these elements, so
@@ -3487,6 +3639,9 @@
 
     var links = d.querySelectorAll("[data-hl-otp-link]");
     for (i = 0; i < links.length; i++) {
+      /* The side card is the SECONDARY route to the same action: the solid button is the
+         one in the step list, so this one is always outlined. */
+      links[i].setAttribute("data-hl-variant", "outline");
       if (link) {
         links[i].setAttribute("href", link);
         links[i].setAttribute("target", "_blank");
@@ -3548,18 +3703,38 @@
 
   function renderStepActions() {
     var map = stepActions();
+    var cur = R ? subStageOf(R) : "";
     var blocks = d.querySelectorAll("[data-hl-step-action]");
+    var band = null;     /* the current step's action, for the countdown band */
     for (var i = 0; i < blocks.length; i++) {
       var name = blocks[i].getAttribute("data-hl-step-action");
       var act = map[name] || {};
       var on = !!act.url;
-      if (on) { reveal(blocks[i]); } else { blocks[i].style.display = "none"; continue; }
+
+      /* ONE SOLID BUTTON, THE CURRENT STEP'S (30 Nov 2026). A step that is current gets
+         the solid button; a step still to come that has an action gets the outlined one,
+         and swaps to solid the moment it becomes current; a step that is done gets none -
+         it is ticked, and a button to do it again is noise. The state is read from the
+         step the block sits in, which markProgress has already classed, so this file never
+         learns what the Designer calls anything. A block with no step round it (a page
+         that draws the action on its own) is treated as current. */
+      var step = blocks[i].closest ? blocks[i].closest("[data-hl-substage]") : null;
+      var done = !!(step && step.classList.contains("is-done"));
+      var here = !step || name === cur;
+      var variant = here ? "solid" : "outline";
+      blocks[i].setAttribute("data-hl-variant", variant);
+
+      if (on && !done) { reveal(blocks[i]); } else { blocks[i].style.display = "none"; continue; }
 
       var links = blocks[i].querySelectorAll("[data-hl-step-link]");
       for (var j = 0; j < links.length; j++) {
         links[j].setAttribute("href", act.url);
         links[j].setAttribute("target", "_blank");
         links[j].setAttribute("rel", "noopener noreferrer");
+        links[j].setAttribute("data-hl-variant", variant);
+        if (here && !band) {
+          band = {url: act.url, label: String(links[j].textContent || "").trim()};
+        }
       }
 
       /* The partner's logo is shown ONLY when there is one. An empty img is a broken
@@ -3574,6 +3749,33 @@
           logos[k].style.display = "none";
         }
       }
+    }
+    renderBandCta(R && R.is_blocked ? null : band);
+  }
+
+  /* THE CURRENT STEP'S ACTION, AGAIN, IN THE COUNTDOWN BAND. The clock says how long;
+     the button beside it says what to do with the time. Script-drawn, one per band, so
+     the Designer needs nothing added and the link cannot disagree with the step's own
+     (it is written from the same URL in the same pass). Removed when there is nothing to
+     offer - a deadline that has passed, or a step with no action. */
+  function renderBandCta(band) {
+    var wraps = d.querySelectorAll("[data-hl-countdown-wrap]");
+    for (var i = 0; i < wraps.length; i++) {
+      var a = wraps[i].querySelector("[data-hl-band-cta]");
+      if (!band || !band.url) {
+        if (a && a.parentNode) { a.parentNode.removeChild(a); }
+        continue;
+      }
+      if (!a) {
+        a = d.createElement("a");
+        a.setAttribute("data-hl-band-cta", "");
+        a.className = "hl-band-cta";
+        wraps[i].appendChild(a);
+      }
+      a.textContent = band.label || "Continue";
+      a.setAttribute("href", band.url);
+      a.setAttribute("target", "_blank");
+      a.setAttribute("rel", "noopener noreferrer");
     }
   }
 
@@ -4522,8 +4724,9 @@
 
     w.HLRender.displays(d, R, function (p) {
       log("no such path on the reservation:", p, "- left as designed");
-    });
+    }, {whole: true});
 
+    readInit();
     renderStages();
     renderNextStep();
     renderOtp();
@@ -4667,7 +4870,7 @@
 
       w.HLRender.displays(card, items[i], function (path) {
         log("no such path on an index card:", path, "- left as designed");
-      });
+      }, {whole: true});
 
       /* The card may BE the link, or contain one. Same tab, deliberately. */
       var link = (card.tagName === "A") ? card
@@ -5046,7 +5249,7 @@
       /* The ordinary contract, scoped to one item rather than the reservation. */
       w.HLRender.displays(row, items[i], function (p) {
         log("no such path on a list item:", p, "- left as designed");
-      });
+      }, {whole: true});
 
       /* Every link out of the portal opens away from the session and cannot reach
          back through window.opener. Applied to whatever anchors a row happens to
@@ -5490,7 +5693,7 @@
      Run after every render, because render rewrites these hrefs from scratch. */
   function previewNeutralise() {
     if (!PREVIEW) { return; }
-    var sel = "[data-hl-otp-link], [data-hl-step-link], [data-hl-action] a, a[data-hl-action]";
+    var sel = "[data-hl-otp-link], [data-hl-step-link], [data-hl-band-cta], [data-hl-action] a, a[data-hl-action]";
     var links = d.querySelectorAll(sel);
     for (var i = 0; i < links.length; i++) {
       links[i].removeAttribute("href");
