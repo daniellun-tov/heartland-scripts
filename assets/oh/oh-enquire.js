@@ -126,3 +126,82 @@
   })(0);
   window.ohEnquire = { check: check, message: message, source: source };
 })();
+
+
+/* ============================================================
+   Campaign attribution (3 Dec 2026)
+   ------------------------------------------------------------
+   Ad clicks land with utm_* / campaign_id / fbclid on the URL, but
+   people then move home -> /unit-selection -> form and the URL loses
+   them, so the CRM could not tell which campaign a website lead came
+   from. On landing we keep the campaign details in localStorage
+   (last touch, plus the first campaign seen, for 30 days) and copy
+   them into hidden inputs on every Webflow form on the page right
+   before it is sent. Webflow Forms posts every named input, so the
+   fields reach Property Funnels with the lead (Register Interest,
+   Notify me, Reserve Unit). Nothing else about the forms changes.
+   Field names (input name = data-name = CRM key): see FIELDS below.
+   ============================================================ */
+(function () {
+  if (window.ohAttr) return;
+  var PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id', 'campaign_id', 'fbclid', 'gclid'];
+  var FIELDS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'campaign_id', 'fbclid', 'gclid', 'landing_page', 'referrer', 'first_utm_campaign', 'first_seen'];
+  var KEY = 'oh_attr_v1', DAYS = 30;
+
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (s && s.ts && Date.now() - s.ts > DAYS * 864e5) s = null;
+      return s;
+    } catch (e) { return null; }
+  }
+  function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+  function refHost() {
+    try { var h = document.referrer ? new URL(document.referrer).hostname : ''; return h === location.hostname ? '' : h; } catch (e) { return ''; }
+  }
+  function day(ts) { return new Date(ts).toISOString().slice(0, 10); }
+
+  var state = load();
+  (function capture() {
+    var p = new URLSearchParams(location.search), hit = {}, any = false;
+    PARAMS.forEach(function (k) { var v = p.get(k); if (v) { hit[k] = v.slice(0, 250); any = true; } });
+    if (!any) return;
+    var touch = { p: hit, landing: location.pathname, ref: refHost(), ts: Date.now() };
+    state = { first: (state && state.first) || touch, last: touch, ts: touch.ts };
+    save(state);
+  })();
+
+  function values() {
+    var v = {}, last = state && state.last, first = state && state.first, p = (last && last.p) || {};
+    FIELDS.forEach(function (f) { v[f] = ''; });
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid'].forEach(function (k) { v[k] = p[k] || ''; });
+    v.campaign_id = p.campaign_id || p.utm_id || '';
+    v.landing_page = last ? last.landing : location.pathname;
+    v.referrer = last ? last.ref : refHost();
+    v.first_utm_campaign = (first && first.p && first.p.utm_campaign) || '';
+    v.first_seen = first ? day(first.ts) : '';
+    return v;
+  }
+
+  function stamp(form) {
+    if (!form || !form.hasAttribute('data-wf-page-id')) return; /* Webflow forms only */
+    var v = values();
+    FIELDS.forEach(function (f) {
+      var el = form.querySelector('input[type="hidden"][data-oh-attr="' + f + '"]');
+      if (!el) {
+        el = document.createElement('input');
+        el.type = 'hidden'; el.name = f; el.setAttribute('data-name', f); el.setAttribute('data-oh-attr', f);
+        form.appendChild(el);
+      }
+      el.value = v[f];
+    });
+  }
+  function stampAll() { Array.prototype.forEach.call(document.querySelectorAll('form[data-wf-page-id]'), stamp); }
+
+  /* window capture: runs before Webflow's own submit handler, also for the synthetic submit ohNativeSubmit sends */
+  window.addEventListener('submit', function (e) { stamp(e.target); }, true);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', stampAll); else stampAll();
+  document.addEventListener('oh:unit-open', stampAll);
+
+  window.ohAttr = { values: values, stamp: stamp, fields: FIELDS };
+})();
