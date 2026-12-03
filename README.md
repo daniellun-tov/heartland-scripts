@@ -55,3 +55,19 @@ before pushing.
 The suites are not in this repo yet. `test-editors.js` runs the console in jsdom against
 the **built bundle** — not the HTML — so a build that dropped the template or broke the
 bootstrap fails the suite rather than the sales team's morning.
+
+## Reserve-flow step events (Pulse bridge E)
+
+`heartland-reserve.js` fires one GA4 event per step of the reserve journey so Heartland Pulse can show drop-off inside the flow. Module `HLTrack` (above the flow module) pushes `{event:"hl_track", hl_name:"reserve_<step>", development, event_id}` to the dataLayer and the name to Clarity; the existing GTM tag **HL - GA4 - Sanford CTA Event** forwards it (event name = `hl_name`).
+
+| Step | `hl_name` | Fires when |
+|---|---|---|
+| 1 | `reserve_unit_chosen` | leaving the unit step for details |
+| 2 | `reserve_details_sent` | Xano accepted the confirm write |
+| 3 | `reserve_payment_started` | checkout prepared, buyer sent to Payfast |
+| 4 | `reserve_paid` | Xano says `confirmed` (only in a browser that started the payment) |
+| 5 | `reserve_otp_started` | the buyer opened the OTP signing link in the portal |
+
+Once per reservation per step (localStorage, falling back to memory). `event_id` is the reservation uuid; no name, email, phone or amount goes into an event. The names are the contract in `heartland-pulse/src/lib/reserve-steps.ts`: change both together. The existing `reserve_submit`, `checkout_click` and `reservation_complete` events from the Sanford listener are untouched.
+
+**GTM and GA4 (Daniel):** import or hand-add the two parameters to the GA4 tag (`development`, `event_id`, with Data Layer Variables `DLV - development` and `DLV - event_id`; both are in `src/tracking/sanford-gtm-import.json`), publish, then register the GA4 custom dimension `development` (event scope). Pulse's `ga4_reserve` job logs *skipped* until that dimension exists.

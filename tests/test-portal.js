@@ -1595,6 +1595,26 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
        b.$('#otp-link').getAttribute('rel') === 'noopener noreferrer');
   }
 
+  /* Pulse step event (bridge E): opening the signing link is the OTP step starting. */
+  {
+    const b = boot({ list: [res({ deal_sub_stage: "sign-otp", otp_url: "https://sign.zoho.com/x" })] });
+    await wait(80);
+    const otp = () => (b.w.dataLayer || []).filter(e => e.hl_name === 'reserve_otp_started');
+    ok("rendering the card fires nothing", otp().length === 0);
+    b.$('#otp-link').click();
+    ok("opening the signing link fires reserve_otp_started with the development and uuid",
+       otp().length === 1 && otp()[0].development === "sanford" && otp()[0].event_id === "res-1" && otp()[0].event === "hl_track");
+    b.$('#otp-link').click();
+    ok("a second click on the same reservation is not counted again", otp().length === 1);
+  }
+  {
+    const b = boot({ list: [res({ deal_sub_stage: "sign-otp", otp_url: null })] });
+    await wait(80);
+    b.$('#otp-link').click();
+    ok("a link with no href (withheld) is not an OTP start",
+       !(b.w.dataLayer || []).some(e => e.hl_name === 'reserve_otp_started'));
+  }
+
   {
     /* SIGNED BEATS EVERYTHING. Once the executed copy is back, "go and sign" is not an
        instruction, it is a confusion - even though otp_url is still on the row. */
