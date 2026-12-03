@@ -66,6 +66,8 @@ async function viaDialog(p, email) {
   const d = p.w.document;
   d.getElementById("join").dispatchEvent(new p.w.MouseEvent("click", { bubbles: true, cancelable: true }));
   d.querySelector("[data-sd2-auth-form=email] input[type=email]").value = email;
+  // A mobile number is required to sign up (0fc938e); 0820000000 is what member() stores, so a returning member's sign-in changes nothing.
+  d.querySelector("[data-sd2-auth-form=email] input[type=tel]").value = "0820000000";
   d.querySelector("[data-sd2-auth-form=email]").dispatchEvent(new p.w.Event("submit", { bubbles: true, cancelable: true }));
   await wait();
   d.querySelector("[data-sd2-auth-form=code] input").value = "123456";
