@@ -53,6 +53,11 @@ function boot(opts) {
     beforeParse(w) {
       w.console.log = (...a) => logs.push(a.join(' '));
       w.console.warn = (...a) => warns.push(a.join(' '));
+      /* Step-event hooks: storage seeded as a returning browser would have it, storage refused
+         (private mode), and a Clarity stub that records its calls. */
+      if (opts.ls) { Object.keys(opts.ls).forEach(k => w.localStorage.setItem(k, opts.ls[k])); }
+      if (opts.noStorage) { Object.defineProperty(w, 'localStorage', { get() { throw new Error('denied'); } }); }
+      if (opts.clarity) { w.clarity = (...a) => opts.clarity.push(a); }
       /* The mock holds server state and APPLIES patches to it, so a GET after a
          PATCH returns what was written. A mock that always replays the original
          payload silently resets every input on re-render, and would have made a
@@ -64,6 +69,9 @@ function boot(opts) {
         const parsed = o && o.body ? JSON.parse(o.body) : null;
         const entry = { url: u, method, body: parsed, at: Date.now(), done: null };
         calls.push(entry);
+        if (method === 'PATCH' && opts.patchFails) {
+          return Promise.resolve({ ok: false, status: 500, text: () => Promise.resolve('{"message":"boom"}') });
+        }
         let body;
         if (u.indexOf('/public/config') > -1) {
           if (opts.configFails) { return Promise.reject(new Error('offline')); }
@@ -505,6 +513,99 @@ const stepShown = (b, name) => b.shown('[data-hl-step="' + name + '"]');
     await wait(80);
     ok("a choice is text, never markup",
        b.w.document.querySelectorAll('[data-hl-choices-list] img').length === 0);
+  }
+
+
+  /* ------------------------------------------------------------ Pulse step events (bridge E)
+     One GA4 event per step, through the dataLayer and the existing hl_track tag. The assertions
+     that matter: the contract names, the keys (no personal data), once per reservation per step,
+     only when Xano accepted the write, never when the payment could not be prepared. */
+  {
+    const evs = b => (b.w.dataLayer || []).filter(e => e.event === 'hl_track');
+    const names = b => evs(b).map(e => e.hl_name);
+
+    const b = boot({ clarity: [] });
+    await wait(40);
+    ok("no step event just for opening the flow", names(b).length === 0);
+    b.$('[data-hl-goto="details"]').click();
+    await wait(20);
+    ok("leaving the unit step fires reserve_unit_chosen", names(b).join() === "reserve_unit_chosen");
+    const e0 = evs(b)[0];
+    ok("with the development slug and the reservation uuid as event_id",
+       e0.development === "sanford" && e0.event_id === UUID);
+    ok("and nothing else: no name, email, phone or amount in the event",
+       Object.keys(e0).sort().join() === "development,event_id,event,hl_name".split(",").sort().join());
+    b.$('[data-hl-back="unit"]').click();
+    b.$('[data-hl-goto="details"]').click();
+    await wait(20);
+    ok("Back and forward again does not count the step twice", names(b).length === 1);
+
+    b.$('[data-hl-goto="pay"]').click();
+    await wait(60);
+    ok("an ACCEPTED details write fires reserve_details_sent", names(b).join() === "reserve_unit_chosen,reserve_details_sent");
+
+    b.$('[data-hl-action="checkout"]').click();
+    await wait(60);
+    ok("a prepared checkout fires reserve_payment_started once, with the form posted",
+       names(b).join() === "reserve_unit_chosen,reserve_details_sent,reserve_payment_started" && b.submits.length === 1);
+  }
+  {
+    const clarity = [];
+    const b = boot({ clarity });
+    await wait(40);
+    b.$('[data-hl-goto="details"]').click();
+    await wait(20);
+    ok("Clarity receives clarity('event', name), a client-side call that uses no export quota", clarity.length === 1 && clarity[0][0] === 'event' && clarity[0][1] === 'reserve_unit_chosen');
+  }
+  {
+    const b = boot({ patchFails: true });
+    await wait(40);
+    b.$('[data-hl-goto="details"]').click();
+    await wait(20);
+    b.$('[data-hl-goto="pay"]').click();
+    await wait(80);
+    const n = (b.w.dataLayer || []).filter(e => e.hl_name === 'reserve_details_sent').length;
+    ok("a REFUSED details write fires no reserve_details_sent", n === 0);
+  }
+  {
+    const b = boot({ signedOver: { amount: "1.00" } });
+    await wait(40);
+    b.$('[data-hl-goto="details"]').click();
+    await wait(20);
+    b.$('[data-hl-goto="pay"]').click();
+    await wait(60);
+    b.$('[data-hl-action="checkout"]').click();
+    await wait(60);
+    ok("a checkout that could not be prepared fires no reserve_payment_started and posts nothing",
+       !(b.w.dataLayer || []).some(e => e.hl_name === 'reserve_payment_started') && b.submits.length === 0);
+  }
+  {
+    const b = boot({ resOver: { status: "confirmed" } });
+    await wait(60);
+    ok("a confirmed reservation seen by a browser that never started the payment is NOT counted as paid",
+       !(b.w.dataLayer || []).some(e => e.hl_name === 'reserve_paid'));
+  }
+  {
+    const b = boot({ resOver: { status: "confirmed" }, ls: { ["hl_trk:payment_started:" + UUID]: "1" } });
+    await wait(60);
+    const paid = () => (b.w.dataLayer || []).filter(e => e.hl_name === 'reserve_paid');
+    ok("back from Payfast, a confirmed reservation fires reserve_paid once", paid().length === 1);
+    ok("and carries the development and event_id", paid()[0].development === "sanford" && paid()[0].event_id === UUID);
+    ok("firing it again is refused (once per reservation per step)", b.w.HLTrack.fire("paid", { uuid: UUID, property_slug: "sanford" }) === false && paid().length === 1);
+  }
+  {
+    const b = boot({ noStorage: true });
+    await wait(40);
+    ok("storage refused: the event still fires, once, from memory",
+       b.w.HLTrack.fire("unit_chosen", { uuid: "u-mem", property_slug: "sanford" }) === true &&
+       b.w.HLTrack.fire("unit_chosen", { uuid: "u-mem", property_slug: "sanford" }) === false);
+    ok("an unknown step, no uuid or no development never fires and never throws",
+       b.w.HLTrack.fire("nope", { uuid: "u", property_slug: "sanford" }) === false &&
+       b.w.HLTrack.fire("unit_chosen", null) === false &&
+       b.w.HLTrack.fire("unit_chosen", { uuid: "u2", property_slug: "" }) === false);
+    ok("the step names are the Pulse contract",
+       Object.keys(b.w.HLTrack.names).map(k => b.w.HLTrack.names[k]).join() ===
+       "reserve_unit_chosen,reserve_details_sent,reserve_payment_started,reserve_paid,reserve_otp_started");
   }
 
   const fails = A.filter(a => !a.pass);

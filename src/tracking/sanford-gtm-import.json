@@ -155,6 +155,36 @@
           "value": "{{DLV - vr_type}}"
          }
         ]
+       },
+       {
+        "type": "MAP",
+        "map": [
+         {
+          "type": "TEMPLATE",
+          "key": "parameter",
+          "value": "development"
+         },
+         {
+          "type": "TEMPLATE",
+          "key": "parameterValue",
+          "value": "{{DLV - development}}"
+         }
+        ]
+       },
+       {
+        "type": "MAP",
+        "map": [
+         {
+          "type": "TEMPLATE",
+          "key": "parameter",
+          "value": "event_id"
+         },
+         {
+          "type": "TEMPLATE",
+          "key": "parameterValue",
+          "value": "{{DLV - event_id}}"
+         }
+        ]
        }
       ]
      }
@@ -381,6 +411,54 @@
       "type": "TEMPLATE",
       "key": "name",
       "value": "vr_type"
+     }
+    ]
+   },
+   {
+    "accountId": "6259814175",
+    "containerId": "201109308",
+    "variableId": "907",
+    "name": "DLV - development",
+    "type": "v",
+    "parameter": [
+     {
+      "type": "INTEGER",
+      "key": "dataLayerVersion",
+      "value": "2"
+     },
+     {
+      "type": "BOOLEAN",
+      "key": "setDefaultValue",
+      "value": "false"
+     },
+     {
+      "type": "TEMPLATE",
+      "key": "name",
+      "value": "development"
+     }
+    ]
+   },
+   {
+    "accountId": "6259814175",
+    "containerId": "201109308",
+    "variableId": "908",
+    "name": "DLV - event_id",
+    "type": "v",
+    "parameter": [
+     {
+      "type": "INTEGER",
+      "key": "dataLayerVersion",
+      "value": "2"
+     },
+     {
+      "type": "BOOLEAN",
+      "key": "setDefaultValue",
+      "value": "false"
+     },
+     {
+      "type": "TEMPLATE",
+      "key": "name",
+      "value": "event_id"
      }
     ]
    }

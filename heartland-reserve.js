@@ -873,6 +873,79 @@
 })(window, document);
 
 /* ============================================================================
+   HEARTLAND - reserve-flow step events (bridge E of the Pulse sales loop, Dec 2026).
+
+   ONE EVENT PER STEP, so the drop-off inside the flow shows up in GA4 and Heartland Pulse.
+   window.HLTrack.fire(step, reservation) pushes the dataLayer event the GTM tag
+   "HL - GA4 - Sanford CTA Event" already forwards:
+
+       { event: "hl_track", hl_name: "reserve_<step>", development: <property_slug>, event_id: <uuid> }
+
+   and sends the same name to Clarity as a custom event (a client-side call: it costs none of
+   Clarity's export quota). The steps, in the order a buyer meets them:
+
+       unit_chosen      leaving the unit step for the details step
+       details_sent     the details write (last_step=confirm) was ACCEPTED by Xano
+       payment_started  the checkout was prepared and the buyer is being sent to Payfast
+       paid             Xano says the reservation is confirmed (never the click, never the redirect)
+       otp_started      the buyer opened the Offer to Purchase signing link in the portal
+
+   The OTP comes AFTER the reservation fee, not before: confirming the details locks the OTP, the
+   fee is paid, and the signing link is only handed out once the deal reaches the sign-otp step.
+
+   WHAT KEEPS THE COUNTS HONEST
+     - ONCE PER RESERVATION PER STEP, remembered in localStorage (and in memory when storage is
+       refused), so a refresh, a Back or a retried payment does not count the step twice.
+     - "paid" needs this browser to have started the payment. A buyer who opens a long-confirmed
+       reservation on another device was not paying today; undercounting is the right error here.
+     - NO DEVELOPMENT, NO EVENT. Pulse groups the steps by development.
+     - event_id is the reservation uuid: a random id, no name, email, phone or amount ever goes
+       into an event (POPIA). It lets Xano join an attempt to its reservation and, later, its lead.
+     - It never throws into the flow: a tracking failure must not cost a buyer a reservation.
+
+   The names are the contract in heartland-pulse/src/lib/reserve-steps.ts. Change both together.
+   ========================================================================== */
+(function (w) {
+  "use strict";
+  var NAMES = {
+    unit_chosen: "reserve_unit_chosen", details_sent: "reserve_details_sent", payment_started: "reserve_payment_started",
+    paid: "reserve_paid", otp_started: "reserve_otp_started"
+  };
+  var REQUIRES = { paid: "payment_started" };
+  var mem = {};
+
+  function key(step, uuid) { return "hl_trk:" + step + ":" + uuid; }
+  function seen(k) {
+    if (mem[k]) { return true; }
+    try { return !!w.localStorage.getItem(k); } catch (e) { return false; }
+  }
+  function mark(k) {
+    mem[k] = 1;
+    try { w.localStorage.setItem(k, String(Date.now())); } catch (e) {}
+  }
+
+  function fire(step, res) {
+    try {
+      var name = NAMES[step];
+      if (!name || !res || !res.uuid) { return false; }
+      var dev = String(res.property_slug || "").toLowerCase().trim();
+      if (!dev) { return false; }
+      var uuid = String(res.uuid);
+      if (REQUIRES[step] && !seen(key(REQUIRES[step], uuid))) { return false; }
+      var k = key(step, uuid);
+      if (seen(k)) { return false; }
+      mark(k);
+      w.dataLayer = w.dataLayer || [];
+      w.dataLayer.push({ event: "hl_track", hl_name: name, development: dev, event_id: uuid });
+      if (typeof w.clarity === "function") { w.clarity("event", name); }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  w.HLTrack = { fire: fire, names: NAMES };
+})(window);
+
+/* ============================================================================
    HEARTLAND - the reserve flow. THE PRODUCT, not the harness.
 
    hl-reserve-v2.js drew its own floating panel because a test page's layout must
@@ -1881,6 +1954,9 @@
     return out;
   }
 
+  /* Step events for Pulse (see HLTrack above). Never throws, never waits. */
+  function track(stepName) { if (w.HLTrack) { w.HLTrack.fire(stepName, R); } }
+
   function save(confirming) {
     if (!R) { return Promise.resolve(null); }
     var body = collect();
@@ -1889,6 +1965,7 @@
     return api.patch("/public/reservations/" + encodeURIComponent(R.uuid), body)
       .then(function (res) {
         log("saved", body.last_step, "otp_locked=" + (res && res.otp_locked));
+        if (confirming) { track("details_sent"); }
 
         /* A TYPING SAVE NO LONGER RE-READS THE RESERVATION.
            Every debounced save used to be followed by a full GET, so each pause in
@@ -2012,6 +2089,7 @@
         d.body.appendChild(form);
         coForm = form;
         log("posting", pairs.length, "fields to", CO.process_url, CO.is_live ? "LIVE" : "sandbox");
+        track("payment_started");
         lastNav = CO.process_url;
         store(PAY_KEY, R.uuid + "|" + Date.now());
         form.submit();
@@ -2121,6 +2199,7 @@
        saving immediately is exactly equivalent, and avoids the back-to-back pair of
        PATCHes an earlier version sent. */
     flush();
+    if (step === "unit" && next === "details") { track("unit_chosen"); }
 
     /* THE STEP CHANGES FIRST, THE SAVE FOLLOWS.
        Waiting for the write before moving made every step change cost a round trip to
@@ -2151,6 +2230,7 @@
         }
         R = res;
         store(UUID_KEY, R.uuid);
+        if (String(R.status || "").toLowerCase() === "confirmed") { track("paid"); }
 
         /* THE THEME FOLLOWS THE DATA, NOT THE PAGE. One page serves every property,
            so which brand it wears is decided by the reservation that was loaded -
@@ -5624,6 +5704,13 @@
     if (!d.querySelector("[data-hl-portal]")) { return; }
 
     fixLoginLinks();
+
+    /* Pulse step event: the buyer opened the Offer to Purchase signing link. Capture phase so it
+       runs before the link leaves; a link with no href (withheld, or the staff preview) is not a click. */
+    d.addEventListener("click", function (e) {
+      var a = e.target && e.target.closest && e.target.closest("[data-hl-otp-link]");
+      if (a && a.getAttribute("href") && R && w.HLTrack) { w.HLTrack.fire("otp_started", R); }
+    }, true);
 
     w.HLPortal = {
       all: function () { return ALL; },
