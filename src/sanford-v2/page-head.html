@@ -20,22 +20,34 @@
 <script>
   (function (h) {
     h.classList.add('sd2-js');
-    // The loader is two pseudo-elements on <html> (see .sd2-loading below), so there is no
-    // markup to inject and nothing to wait for: it is painted with the first frame.
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    // Page loader (27 Oct). The markup is a native Designer element, "Page Loader", the first
+    // thing in the body (.sd2_loader, display:none in the Designer); html.sd2-loading shows it.
+    // It holds until the bundle has swapped in the phase copy AND Memberstack has said whether
+    // the visitor is signed in (the bundle sets html.sd2-auth-known), so the CTAs, Sign in /
+    // Sign out and the gate never flash their Designer state. A hard cap means a slow or
+    // blocked Memberstack can never trap anyone behind it.
     h.classList.add('sd2-loading');
-    var start = Date.now(), done = false;
+    var d = document, start = Date.now(), done = false, dom = false, auth = false;
     function lift() {
       if (done) { return; }
       done = true;
       // Hold it just long enough to read, never long enough to annoy.
       setTimeout(function () {
         h.classList.add('sd2-loaded');
-        setTimeout(function () { h.classList.remove('sd2-loading', 'sd2-loaded'); }, 700);
-      }, Math.max(0, 620 - (Date.now() - start)));
+        setTimeout(function () { h.classList.remove('sd2-loading', 'sd2-loaded'); }, 650);
+      }, Math.max(0, 750 - (Date.now() - start)));
     }
-    addEventListener('load', lift);
-    setTimeout(lift, 2600);            // a stalled asset must never trap the page
+    function check() { if (dom && auth) { lift(); } }
+    new MutationObserver(function (r, mo) {
+      if (h.classList.contains('sd2-auth-known')) { auth = true; mo.disconnect(); check(); }
+    }).observe(h, { attributes: true, attributeFilter: ['class'] });
+    d.addEventListener('DOMContentLoaded', function () {
+      // Wait for the faces too, so the wordmarks don't swap fonts under the visitor.
+      (d.fonts ? d.fonts.ready : Promise.resolve()).then(function () { dom = true; check(); });
+    });
+    // No bundle on the page (or it failed to run): nothing else is coming after load.
+    addEventListener('load', function () { if (!window.SD2_WAITLIST) { auth = true; check(); } });
+    setTimeout(lift, 4000);
   })(document.documentElement);
 </script>
 <style>
@@ -65,24 +77,29 @@
   .sd2_bar.is-visible{opacity:1;pointer-events:auto;transform:translateY(0)}
   .sd2_vr_tab.is-active{border-color:#F6F3EE;background-color:#F6F3EE;color:#1C1A17}
 
-  /* page loader — a cream sheet, the wordmark, and one hairline that fills.
-     Drawn entirely with ::before/::after so it needs no markup and no bundle. */
+  /* page loader (27 Oct) — the SH pin from the street map drops in, the wordmark and
+     "Waterkloof Ridge" rise in, and a clay hairline fills while sign-in is checked.
+     Layout and colours are the Designer classes sd2_loader*; only the show/hide states,
+     keyframes and the pin's ring live here. */
   html.sd2-loading,html.sd2-loading body{overflow:hidden}
-  html.sd2-loading::before,html.sd2-loading::after{position:fixed;z-index:9999;pointer-events:none}
-  html.sd2-loading::before{
-    content:"SANFORD HEART";inset:0;display:flex;align-items:center;justify-content:center;
-    padding-bottom:3rem;background:#F6F3EE;color:#1C1A17;
-    font-family:Righteous,Manrope,sans-serif;font-size:.8125rem;
-    letter-spacing:.42em;text-indent:.42em;white-space:nowrap}
-  html.sd2-loading::after{
-    content:"";left:50%;top:50%;margin-top:.5rem;transform:translateX(-50%);
-    width:8.75rem;height:1px;background-color:rgba(28,26,23,.14);
-    background-image:linear-gradient(90deg,#A9754B,#C79A6E);
-    background-repeat:no-repeat;background-size:0% 100%;
-    animation:sd2-load 1.5s cubic-bezier(.25,.8,.3,1) forwards}
-  @keyframes sd2-load{to{background-size:100% 100%}}
-  html.sd2-loaded::before,html.sd2-loaded::after{opacity:0;transition:opacity .55s ease}
-  html.sd2-loaded::after{background-size:100% 100%}
+  html.sd2-loading .sd2_loader{display:flex}
+  .sd2_loader{transition:opacity .55s ease,visibility 0s linear .55s}
+  html.sd2-loaded .sd2_loader{opacity:0;visibility:hidden;pointer-events:none}
+  .sd2_loader_mark{animation:sd2-ld-drop .8s cubic-bezier(.2,.7,.2,1) both}
+  .sd2_loader_pin{box-shadow:0 10px 24px rgba(28,26,23,.22)}
+  .sd2_loader_pin::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px solid rgba(91,97,82,.5);animation:sd2-ld-ring 2.2s ease-out .5s infinite both}
+  .sd2_loader_word{animation:sd2-ld-up .7s cubic-bezier(.2,.7,.2,1) .15s both}
+  .sd2_loader_tag{animation:sd2-ld-up .7s cubic-bezier(.2,.7,.2,1) .28s both}
+  .sd2_loader_fill{transform:scaleX(0);animation:sd2-ld-fill 2.6s cubic-bezier(.25,.8,.3,1) .2s forwards}
+  html.sd2-loaded .sd2_loader_fill{animation:none;transform:none;transition:transform .3s ease}
+  @keyframes sd2-ld-drop{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+  @keyframes sd2-ld-up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @keyframes sd2-ld-ring{0%{transform:scale(1);opacity:.7}75%,100%{transform:scale(1.7);opacity:0}}
+  @keyframes sd2-ld-fill{to{transform:scaleX(.9)}}
+  @media (prefers-reduced-motion: reduce){
+    .sd2_loader_mark,.sd2_loader_word,.sd2_loader_tag,.sd2_loader_pin::after{animation:none}
+    .sd2_loader_fill{animation:none;transform:scaleX(.6)}
+  }
 
   /* nav */
   .sd2_nav.is-scrolled .sd2_nav_cta{background:#1C1A17;color:#F6F3EE;border-color:transparent}
@@ -124,11 +141,8 @@
   .sd2_sizes{white-space:pre-line}
   .sd2_detail_assets{display:none}
 
-  /* make it yours — closed tabs read vertically on desktop */
-  @media (min-width: 992px){
-    .sd2_up_panel:not(.is-open) .sd2_up_title{writing-mode:vertical-rl;transform:rotate(180deg);margin-top:6px}
-    .sd2_up_panel{transition:flex-grow .55s cubic-bezier(.2,.7,.2,1),flex-basis .55s cubic-bezier(.2,.7,.2,1),background-color .4s ease}
-  }
+  /* make it yours — a stacked list at every width (4 Dec 2026). The desktop row of sideways
+     tabs was hard to read; the layout itself is native Webflow styles on .sd2_up / .sd2_up_tab. */
   .sd2_option.is-active .sd2_option_swatch{box-shadow:inset 0 0 0 2px #FCFAF7,0 0 0 1px #1C1A17}
 
   /* aerial pin */
