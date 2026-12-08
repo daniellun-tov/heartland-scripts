@@ -14,9 +14,9 @@ const T = "testtoken0123456789abcdef";
 const H = crypto.createHash("sha256").update(T).digest("hex");
 const SRC_T = SRC.replace(/var INVESTOR_HASHES = \[[^\]]*\];/, 'var INVESTOR_HASHES = ["' + H + '"];');
 
-function run(search, pre, storage) {
+function run(search, pre, storage, extra) {
   const attrs = 'data-nh-page data-nh-phase="' + (pre ? "prelaunch" : "live") + '"' + (pre ? ' data-nh-launch="2099-01-01T12:00:00+02:00"' : "") + ' data-nh-ms-plan="pln_x"';
-  const dom = new JSDOM("<!doctype html><html><head></head><body><div " + attrs + "></div></body></html>",
+  const dom = new JSDOM("<!doctype html><html><head></head><body><div " + attrs + "></div>" + (extra || "") + "</body></html>",
     { url: "https://www.heartland.co.za/napier-dev" + search, runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window;
   const net = [];
@@ -35,6 +35,20 @@ ok(r.cls("nh-investor"), "nh-investor class set");
 ok(r.w.sessionStorage.getItem("nh_investor") === T, "token kept in sessionStorage");
 ok(!r.cls("nh-member"), "no fake member");
 ok(r.net.length === 0, "no network, no gtag, no fbq");
+
+console.log("investor mode: no reserve, token out of the address bar");
+r = run("?view=" + T + "&utm_source=x", false, null, '<div data-hl-entry="napier"></div><form id="reservation-form"></form><a data-nh-home-cta>Reserve</a>');
+ok(r.w.location.search === "?utm_source=x", "view stripped, other params kept");
+r = run("?view=" + T, false);
+ok(r.w.location.search === "" && r.w.location.pathname === "/napier-dev", "view stripped, no stray ?");
+r = run("?view=" + T, false, null, '<div data-hl-entry="napier"></div><form id="reservation-form"></form>');
+ok(!r.w.document.querySelector("[data-hl-entry]") && !!r.w.document.querySelector("[data-hl-entry-paused]"), "reserve hand-off parked");
+ok(/nh-investor \[data-nh-home-cta\]/.test(r.w.document.head.innerHTML + r.w.document.documentElement.innerHTML), "reserve buttons hidden by CSS");
+let sub = new r.w.Event("submit", { bubbles: true, cancelable: true });
+r.w.document.getElementById("reservation-form").dispatchEvent(sub);
+ok(sub.defaultPrevented, "reservation submit blocked");
+r = run("", false, null, '<div data-hl-entry="napier"></div>');
+ok(!!r.w.document.querySelector("[data-hl-entry]"), "normal visitor: hand-off untouched");
 
 console.log("valid token, still pre-launch");
 r = run("?view=" + T, true);

@@ -120,12 +120,30 @@
     if (tok && INVESTOR_HASHES.indexOf(sha256hex(tok)) !== -1) {
       INVESTOR = true;
       try { w.sessionStorage.setItem(INVESTOR_KEY, tok); } catch (e) {}
+      // keep the token out of the address bar (and so out of GA4 page URLs); other params stay
+      if (q) {
+        try {
+          var sp = w.location.search.replace(/^\?/, "").split("&").filter(function (x) { return x && x.split("=")[0] !== "view"; }).join("&");
+          w.history.replaceState(w.history.state, "", w.location.pathname + (sp ? "?" + sp : "") + w.location.hash);
+        } catch (e) {}
+      }
     } else if (tok) {
       try { w.sessionStorage.removeItem(INVESTOR_KEY); } catch (e) {}
     }
   })();
   var GATED = PHASED && !INVESTOR && (PRE || (DEMO !== "open" && (PAGE.getAttribute("data-nh-gate") || "").toLowerCase() !== "off"));
-  if (INVESTOR) { html.classList.add("nh-investor"); w.NH_INVESTOR = true; }
+  if (INVESTOR) {
+    html.classList.add("nh-investor"); w.NH_INVESTOR = true;
+    // Investors look, they do not reserve: no Reserve buttons, no reservation form, no hand-off to /reserve-flow.
+    var invCss = d.createElement("style");
+    invCss.textContent = "html.nh-investor .nh_nav_cta,html.nh-investor [data-nh-bar-cta],html.nh-investor [data-nh-home-cta],html.nh-investor #reservation-form,html.nh-investor [data-hl-entry-paused]{display:none !important}";
+    (d.head || html).appendChild(invCss);
+    qsa("[data-hl-entry]").forEach(function (el) {      // park heartland-reserve.js (it binds on DOMContentLoaded)
+      el.setAttribute("data-hl-entry-paused", el.getAttribute("data-hl-entry") || "");
+      el.removeAttribute("data-hl-entry");
+    });
+    w.addEventListener("submit", function (e) { if (e.target && e.target.id === "reservation-form") { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  }
   if (PHASED && DEMO) {
     var addPill = function () {
       var path = w.location.pathname;
