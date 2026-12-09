@@ -141,11 +141,13 @@
    fields reach Property Funnels with the lead (Register Interest,
    Notify me, Reserve Unit). Nothing else about the forms changes.
    Field names (input name = data-name = CRM key): see FIELDS below.
+   adset_id / ad_id come from Meta's {{adset.id}} / {{ad.id}} tags
+   (sent by the Oakhills ads as medium_id / content_id since Dec 2026).
    ============================================================ */
 (function () {
   if (window.ohAttr) return;
-  var PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id', 'campaign_id', 'fbclid', 'gclid'];
-  var FIELDS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'campaign_id', 'fbclid', 'gclid', 'landing_page', 'referrer', 'first_utm_campaign', 'first_seen'];
+  var PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id', 'campaign_id', 'medium_id', 'adset_id', 'content_id', 'ad_id', 'fbclid', 'gclid'];
+  var FIELDS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'campaign_id', 'fbclid', 'gclid', 'landing_page', 'referrer', 'first_utm_campaign', 'first_seen', 'adset_id', 'ad_id'];
   var KEY = 'oh_attr_v1', DAYS = 30;
 
   function load() {
@@ -176,6 +178,8 @@
     FIELDS.forEach(function (f) { v[f] = ''; });
     ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid'].forEach(function (k) { v[k] = p[k] || ''; });
     v.campaign_id = p.campaign_id || p.utm_id || '';
+    v.adset_id = p.adset_id || p.medium_id || '';
+    v.ad_id = p.ad_id || p.content_id || '';
     v.landing_page = last ? last.landing : location.pathname;
     v.referrer = last ? last.ref : refHost();
     v.first_utm_campaign = (first && first.p && first.p.utm_campaign) || '';
