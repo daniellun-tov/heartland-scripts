@@ -1663,7 +1663,7 @@
       ["[data-nh-gate-text]", "Signing up takes a minute: your email, and a 6-digit confirmation code. No password or payment required."],
       ["[data-nh-gate-cta]", "Sign Up to View"],
       [".nh_gate_signin", "Already registered? Sign in"],
-      ["[data-nh-reg-lead]", "R3 000 holds a home for 7 days, fully refundable. We'll send the plans, the finishes schedule and a payment reference within the hour."],
+      ["[data-nh-reg-lead]", "R 3 000 holds a home for 7 days, fully refundable. We'll send the plans, the finishes schedule and a payment reference within the hour."],
       ["[data-nh-auth-step=email] .nh_eyebrow", "Registered buyers"],
       ["[data-nh-auth-step=done] .nh_eyebrow", "You're registered"],
       ["[data-nh-auth-done-title]", "Every home is open to you."],
