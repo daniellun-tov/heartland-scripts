@@ -52,7 +52,14 @@
   var eio = function (t) { return -(Math.cos(Math.PI * t) - 1) / 2; };
   var pad = function (n) { return (n < 10 ? "0" : "") + n; };
   function money(n) { return "R " + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " "); } // ordinary spaces - heartland-rand-format
-  function short(n) { return "R" + (n / 1000000).toFixed(3).replace(/0+$/, "").replace(/\.$/, "") + "m"; }
+  function short(n) { return money(n); } // was "R3.195m": the rand rule allows no "m" shorthand on this page
+  // Figures typed into Webflow attributes ("R3,195,000", "R2,176 pm") are reset to the rand format: R 3 195 000.
+  function randText(s) {
+    return String(s || "").replace(/R\s?(\d{1,3}(?:[,\s\u00a0\u202f]\d{3})+|\d{4,})(?:\.(\d{1,2}))?/g, function (m, whole, cents) {
+      var r = money(parseInt(whole.replace(/\D/g, ""), 10));
+      return cents ? r + "," + (cents.length === 1 ? cents + "0" : cents) : r;
+    });
+  }
   // Every <button> in the Designer is a Link with href="#": these clicks never navigate.
   function stop(e) { if (e && e.preventDefault) { e.preventDefault(); } }
 
@@ -189,9 +196,9 @@
     var a = function (k) { return el.getAttribute("data-nh-" + k) || ""; };
     var st = (el.getAttribute("data-status") || "available").toLowerCase();
     return { el: el, n: a("unit"), type: a("type") || "Studio", status: st.charAt(0).toUpperCase() + st.slice(1),
-             price: num(a("price-num")) || num(a("price")), priceText: a("price"),
+             price: num(a("price-num")) || num(a("price")), priceText: randText(a("price")),
              internal: a("internal"), total: a("total"), beds: a("beds"), baths: a("baths"), out: a("out"), outLabel: a("out-label") || "Balcony",
-             floor: a("floor"), levy: a("levy"), rates: a("rates"), sub: a("sub"), img: a("img"), plan: a("plan") || "studio",
+             floor: a("floor"), levy: randText(a("levy")), rates: randText(a("rates")), sub: a("sub"), img: a("img"), plan: a("plan") || "studio",
              x: num(a("x")), y: num(a("y")), w: num(a("w")), h: num(a("h")), clip: a("clip") };
   });
   var unitByN = function (n) { n = String(n); for (var i = 0; i < UNITS.length; i++) { if (UNITS[i].n === n) { return UNITS[i]; } } return null; };
@@ -912,7 +919,7 @@
         if (im) { im.style.display = src ? "" : "none"; if (src && im.src !== src) { im.removeAttribute("srcset"); im.removeAttribute("sizes"); im.src = src; } im.alt = text(qs(".nh_prow_name", r)); im.classList.remove("is-swap"); void im.offsetWidth; im.classList.add("is-swap"); }
         if (ini) { ini.style.display = src ? "none" : "flex"; ini.textContent = text(qs(".nh_prow_name", r)).charAt(0); }
         if (media) { media.style.backgroundColor = src ? "" : (COL[cat] || "#2B2622"); }
-        var c = qs("[data-nh-pcard-cat]", card); if (c) { c.textContent = (CATL[cat] || "") + " · " + text(qs(".nh_prow_t", r)); c.style.color = COL[cat] || ""; }
+        var c = qs("[data-nh-pcard-cat]", card); if (c) { c.textContent = (CATL[cat] || "") + ", " + text(qs(".nh_prow_t", r)); c.style.color = COL[cat] || ""; }
         var n = qs("[data-nh-pcard-name]", card); if (n) { n.textContent = text(qs(".nh_prow_name", r)); }
         var b = qs("[data-nh-pcard-blurb]", card); if (b) { b.textContent = r.getAttribute("data-nh-place-blurb") || ""; }
         card.classList.remove("is-swap"); void card.offsetWidth; card.classList.add("is-swap");
@@ -1104,7 +1111,7 @@
       var im = field("img"); if (im && u.img) { if (im.src !== u.img) { im.src = u.img; } im.alt = "Home " + u.n + ", artist's impression"; im.classList.remove("is-swap"); void im.offsetWidth; im.classList.add("is-swap"); }
       var t = field("title"); if (t) { t.textContent = "Home " + u.n; }
       var sub = field("sub"); if (sub) { sub.textContent = u.sub; }
-      var stT = field("status"); if (stT) { stT.textContent = u.status + " · " + u.type; }
+      var stT = field("status"); if (stT) { stT.textContent = u.status + ", " + u.type; }
       var dot = field("dot"); if (dot) { dot.style.backgroundColor = STCOL[u.status] || STCOL.Available; }
       var pr = field("price"); if (pr) { pr.textContent = (PRE ? "From " : "") + (u.priceText || money(u.price)); }
       qsa("[data-nh-home-field]", home).forEach(function (sp) {
@@ -1141,7 +1148,7 @@
       stop(e);
       var u = SEL || UNITS[0], loft = u.plan === "loft";
       qsa("[data-nh-plan-fig]", pm).forEach(function (f) { f.classList.toggle("is-on", f.getAttribute("data-nh-plan-fig") === u.plan); });
-      var ey = qs("[data-nh-plan-eyebrow]", pm); if (ey) { ey.textContent = loft ? "Penthouse · Homes 16 and 17" : "Studio · Homes 1 to 15"; }
+      var ey = qs("[data-nh-plan-eyebrow]", pm); if (ey) { ey.textContent = loft ? "Penthouse, Homes 16 and 17" : "Studio, Homes 1 to 15"; }
       var ti = qs("[data-nh-plan-title]", pm); if (ti) { ti.textContent = "Home " + u.n + " floorplan"; }
       var no = qs("[data-nh-plan-note]", pm); if (no) { no.textContent = loft ? "Indicative layout, base and furnished, not to scale. The PDF is the penthouse general layout drawing." : "Indicative layout, not to scale. The PDF is the full studio drawing set."; }
       var pdf = qs("[data-nh-plan-pdf]", pm); if (pdf && PLANS[u.plan]) { pdf.setAttribute("href", PLANS[u.plan]); }
@@ -1163,7 +1170,7 @@
     function paint() {
       if (!SEL || !ty || !tx) { return; }
       if (PRE && !html.classList.contains("nh-member")) { return; }   // the countdown owns the bar before launch
-      ty.textContent = "Home " + SEL.n + " · " + SEL.type;
+      ty.textContent = "Home " + SEL.n + ", " + SEL.type;
       tx.textContent = (PRE ? "From " : "") + (SEL.priceText || money(SEL.price));
       tx.setAttribute("data-nh-price", "");
     }
@@ -1232,7 +1239,7 @@
     var fin = qs("[data-nh-fin]");
     if (fin) {
       var rate = num(fin.getAttribute("data-rate")) || 10.75, years = num(fin.getAttribute("data-years")) || 20, depPct = num(fin.getAttribute("data-deposit")) || 10;
-      var LEVY = { studio: ["R2,176", "R1,511"], loft: ["R4,736", "R3,353"] };
+      var LEVY = { studio: ["R 2 176", "R 1 511"], loft: ["R 4 736", "R 3 353"] };
       var setFin = function (k, v) { qsa("[data-nh-fin=\"" + k + "\"]", fin).forEach(function (el) { el.textContent = v; }); };
       var paintFin = function (v) {
         var type = v === "loft" ? "Penthouse" : "Studio";
@@ -1282,7 +1289,7 @@
       var dt = new Date(LAUNCH + 2 * 3600 * 1000);      // Johannesburg, always
       var day = DAYS[dt.getUTCDay()], mon = MONTHS[dt.getUTCMonth()];
       var time = pad(dt.getUTCHours()) + ":" + pad(dt.getUTCMinutes());
-      return long ? day + " " + dt.getUTCDate() + " " + mon + " · " + time : day.slice(0, 3) + " " + dt.getUTCDate() + " " + mon.slice(0, 3) + " · " + time;
+      return long ? day + " " + dt.getUTCDate() + " " + mon + ", " + time : day.slice(0, 3) + " " + dt.getUTCDate() + " " + mon.slice(0, 3) + ", " + time;
     }
     function tick() {
       var left = Math.max(0, LAUNCH - Date.now());
@@ -1292,7 +1299,7 @@
       html.classList.toggle("nh-launched", !!live);
       qsa("[data-nh-launch-label]").forEach(function (el) {
         var long = el.getAttribute("data-nh-launch-label") !== "short";
-        el.textContent = live ? "Napier Heart is live" : (long ? "Launching " : "") + launchLabel(long) + (long ? " · pricing released to the waitlist first" : "");
+        el.textContent = live ? "Napier Heart is live" : (long ? "Launching " : "") + launchLabel(long) + (long ? ", pricing released to the waitlist first" : "");
       });
       if (bar && !html.classList.contains("nh-member")) {
         var ty = qs("[data-nh-bar-type]", bar), tx = qs("[data-nh-bar-text]", bar);
@@ -1545,7 +1552,7 @@
         var row = d.createElement("div"); row.className = "nh_wl_chips"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "Homes you'd like to hold");
         UNITS.filter(function (u) { return u.status === "Available"; }).forEach(function (u) {
           var b = d.createElement("button"); b.type = "button"; b.className = "nh_wl_chip"; b.setAttribute("data-home", u.n); b.setAttribute("aria-pressed", "false");
-          b.textContent = "Home " + u.n + " · " + u.type;
+          b.textContent = "Home " + u.n + ", " + u.type;
           on(b, "click", function () { var i = chosen.indexOf(u.n); if (i >= 0) { chosen.splice(i, 1); } else { chosen.push(u.n); } paintPicker(); });
           row.appendChild(b);
         });
@@ -1656,7 +1663,7 @@
       ["[data-nh-gate-text]", "Signing up takes a minute: your email, and a 6-digit confirmation code. No password or payment required."],
       ["[data-nh-gate-cta]", "Sign Up to View"],
       [".nh_gate_signin", "Already registered? Sign in"],
-      ["[data-nh-reg-lead]", "R3 000 holds a home for 7 days, fully refundable. We'll send the plans, the finishes schedule and a payment reference within the hour."],
+      ["[data-nh-reg-lead]", "R 3 000 holds a home for 7 days, fully refundable. We'll send the plans, the finishes schedule and a payment reference within the hour."],
       ["[data-nh-auth-step=email] .nh_eyebrow", "Registered buyers"],
       ["[data-nh-auth-step=done] .nh_eyebrow", "You're registered"],
       ["[data-nh-auth-done-title]", "Every home is open to you."],
