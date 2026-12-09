@@ -23,11 +23,13 @@ on:
   push:
     paths:
       - 'heartland-console.js'
+      - 'heartland-reserve.js'
       - 'tests/**'
       - '.github/workflows/console-tests.yml'
   pull_request:
     paths:
       - 'heartland-console.js'
+      - 'heartland-reserve.js'
       - 'tests/**'
   workflow_dispatch:
 
