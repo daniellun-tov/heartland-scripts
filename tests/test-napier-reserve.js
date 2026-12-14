@@ -13,9 +13,10 @@ function unit(n, st, extra) { return '<button class="nh_unit" data-nh-unit="' + 
 function run(opts) {
   opts = opts || {};
   const pre = !!opts.pre;
-  const attrs = 'data-nh-page data-nh-phase="' + (pre ? "prelaunch" : "live") + '"' + (pre ? ' data-nh-launch="2099-01-01T12:00:00+02:00"' : "") + ' data-nh-gate="off"';
+  const attrs = 'data-nh-page data-nh-phase="' + (pre ? "prelaunch" : "live") + '"' + (pre && !opts.noDate ? ' data-nh-launch="2099-01-01T12:00:00+02:00"' : "") + ' data-nh-gate="off"';
   const units = opts.units || (unit(1, "reserved") + unit(2, "available") + unit(3, "available"));
   const html = "<!doctype html><html><head></head><body><div " + attrs + "></div>" +
+    '<div data-nh-countdown><div class="nh_countdown_grid"></div></div><span data-nh-launch-label="short">[DATE] · 12:00</span>' +
     '<div data-nh-facade>' + units + '</div><div data-nh-home><div data-nh-home-body></div><a data-nh-home-cta href="#register">Reserve</a></div>' +
     '<div id="availability"></div><div data-hl-entry="napier"></div>' +
     '<form id="reservation-form"><input id="nh-email" name="Email" value="x@example.com"><input type="hidden" id="nh-unit-id" name="Waitlist-Homes" value=""><input type="submit" value="Join the Waitlist"></form>' +
@@ -76,6 +77,14 @@ ok(r.posts.filter((p) => /from-form/.test(p.u)).length === 0, "no from-form POST
 console.log("pre-launch: the waitlist form is untouched");
 r = run({ pre: true });
 ok(!r.hid() && !!r.f.querySelector('input[name="Waitlist Homes"]'), "still the waitlist field");
+
+console.log("pre-launch with no launch date: waitlist, no countdown, no [DATE]");
+r = run({ pre: true, noDate: true });
+ok(!r.hid() && !!r.f.querySelector('input[name="Waitlist Homes"]'), "form is the waitlist");
+ok(!r.d.querySelector("[data-hl-entry]") , "reserve hand-off parked");
+ok(r.d.querySelector(".nh_countdown_grid").style.display === "none", "countdown hidden");
+ok(r.d.querySelector('[data-nh-launch-label="short"]').textContent === "Soon", "short label reads Soon");
+ok(!r.d.documentElement.classList.contains("nh-launched"), "not marked launched");
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

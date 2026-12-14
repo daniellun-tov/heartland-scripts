@@ -1301,6 +1301,12 @@
       }
       return live;
     }
+    // No launch date (data-nh-launch empty): waitlist only, no countdown and no "[DATE]" placeholder.
+    if (PRE && !LAUNCH) {
+      qsa("[data-nh-countdown] .nh_countdown_grid").forEach(function (el) { el.style.display = "none"; });
+      qsa("[data-nh-launch-label=short]").forEach(function (el) { el.textContent = "Soon"; });
+      qsa("[data-nh-launch-label]:not([data-nh-launch-label=short])").forEach(function (el) { el.textContent = "Launching soon · pricing released to the waitlist first"; });
+    }
     if (PRE && LAUNCH) { tick(); var cdTimer = setInterval(function () { if (tick()) { clearInterval(cdTimer); flip(); } }, 1000); }
     function flip() {
       if (forced) { return; }
