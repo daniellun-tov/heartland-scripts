@@ -198,7 +198,7 @@
     return { el: el, n: a("unit"), type: a("type") || "Studio", status: st.charAt(0).toUpperCase() + st.slice(1),
              price: num(a("price-num")) || num(a("price")), priceText: randText(a("price")),
              internal: a("internal"), total: a("total"), beds: a("beds"), baths: a("baths"), out: a("out"), outLabel: a("out-label") || "Balcony",
-             floor: a("floor"), levy: randText(a("levy")), rates: randText(a("rates")), sub: a("sub"), img: a("img"), plan: a("plan") || "studio",
+             ref: a("ref"), floor: a("floor"), levy: randText(a("levy")), rates: randText(a("rates")), sub: a("sub"), img: a("img"), plan: a("plan") || "studio",
              x: num(a("x")), y: num(a("y")), w: num(a("w")), h: num(a("h")), clip: a("clip") };
   });
   var unitByN = function (n) { n = String(n); for (var i = 0; i < UNITS.length; i++) { if (UNITS[i].n === n) { return UNITS[i]; } } return null; };
@@ -1308,6 +1308,12 @@
       }
       return live;
     }
+    // No launch date (data-nh-launch empty): waitlist only, no countdown and no "[DATE]" placeholder.
+    if (PRE && !LAUNCH) {
+      qsa("[data-nh-countdown] .nh_countdown_grid").forEach(function (el) { el.style.display = "none"; });
+      qsa("[data-nh-launch-label=short]").forEach(function (el) { el.textContent = "Soon"; });
+      qsa("[data-nh-launch-label]:not([data-nh-launch-label=short])").forEach(function (el) { el.textContent = "Launching soon · pricing released to the waitlist first"; });
+    }
     if (PRE && LAUNCH) { tick(); var cdTimer = setInterval(function () { if (tick()) { clearInterval(cdTimer); flip(); } }, 1000); }
     function flip() {
       if (forced) { return; }
@@ -1572,6 +1578,31 @@
       var hid = field("nh-unit-id"); if (hid) { hid.setAttribute("name", "Waitlist Homes"); hid.setAttribute("data-name", "Waitlist Homes"); }
       var sub = qs("input[type=submit]", form); if (sub) { sub.value = "Join the Waitlist"; sub.setAttribute("data-wait", "Adding you to the list…"); }
     }
+    /* Live: the form must carry the home being reserved. heartland-reserve.js sends every field to
+       Xano's from-form, which resolves the home by slug or name; an empty field sends the buyer to
+       /reserve/1. "Unit ID" = the Xano slug (napier-03), or data-nh-ref on the facade button. */
+    function homeRef(u) { return u.ref || ("napier-" + (u.n.length < 2 ? "0" + u.n : u.n)); }
+    function paintFormHome() {
+      if (!LIVE || !form || !SEL) { return; }
+      var hid = qs("input[name=\"Unit ID\"]", form) || field("nh-unit-id") || qs("input[name=\"Waitlist-Homes\"], input[name=\"Waitlist Homes\"]", form);
+      if (!hid) { hid = d.createElement("input"); hid.type = "hidden"; form.appendChild(hid); }
+      hid.setAttribute("name", "Unit ID"); hid.setAttribute("data-name", "Unit ID");
+      hid.value = SEL.status === "Available" ? homeRef(SEL) : "";
+      var sub = qs("input[type=submit], button[type=submit]", form);
+      if (sub && SEL.status === "Available") {
+        if (sub.tagName === "INPUT") { sub.value = "Reserve Home " + SEL.n; sub.setAttribute("data-wait", "Holding Home " + SEL.n + "…"); } else { sub.textContent = "Reserve Home " + SEL.n; }
+      }
+    }
+    d.addEventListener("nh:selected", paintFormHome);
+    if (form) {
+      // No home, no reservation: never let an empty home reach the reserve hand-off. On window, in
+      // capture, so it runs before heartland-reserve.js's document-capture handler.
+      w.addEventListener("submit", function (e) {
+        if (!LIVE || e.target !== form) { return; }
+        var hid = qs("input[name=\"Unit ID\"]", form);
+        if (!hid || !hid.value) { e.preventDefault(); e.stopImmediatePropagation(); alertForm("Choose an available home first."); var av = qs("#availability"); if (av) { av.scrollIntoView({ behavior: "smooth" }); } }
+      }, true);
+    }
     var me = null;
     function paintMe() {
       if (!form) { return; }
@@ -1698,7 +1729,7 @@
 
     /* ---------------- boot */
     paintPrices();
-    if (LIVE) { liveCopy(); } else { prepForm(); }
+    if (LIVE) { liveCopy(); paintFormHome(); } else { prepForm(); }
     paintWaitlist();
     whenMs(function (ms) {
       if (!ms) { html.classList.add("nh-auth-known"); return; }
