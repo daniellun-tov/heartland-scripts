@@ -589,8 +589,10 @@ $("input[data-total-contribute='true']").click(function () {
       })();
 
       // Flythrough video
-      var ftBase = 'https://cdn.prod.website-files.com/61110f294933f9d0faf6d77f' + $(this).attr('data-unit-flythrough-url');
-      $('#flythrough_poster_wrapper').attr({ 'data-poster-url': ftBase + '_poster.0000000.jpg', 'data-video-urls': ftBase + '_mp4.mp4, https://assets-global.website-files.com/61110f294933f9d0faf6d77f/' + $(this).attr('data-unit-flythrough-url') + '-_webm.webm' });
+      // 17 Dec 2026: the flythroughs moved off Webflow's file host (plan ends 20 Dec) to R2 under the same file names.
+      var ftName = decodeURIComponent($(this).attr('data-unit-flythrough-url') || '').replace(/^\/+/, '');
+      var ftBase = 'https://media.heartland.co.za/hl-media/polaris/wf/v1/fly/' + encodeURIComponent(ftName);
+      $('#flythrough_poster_wrapper').attr({ 'data-poster-url': ftBase + '_poster.0000000.jpg', 'data-video-urls': ftBase + '_mp4.mp4, ' + ftBase + '_webm.webm' });
       $('#flythrough_video').css('background-image', "url('" + ftBase + "_poster.0000000.jpg')");
       if (document.getElementById('flythrough_poster_wrapper_fallback') !== null) document.getElementById('flythrough_poster_wrapper_fallback').src = ftBase + '_poster.0000000.jpg';
       if (document.getElementById('flythrough_video') !== null) {
