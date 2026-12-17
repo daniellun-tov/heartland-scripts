@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner's portal</title>
+<!-- SNAPSHOT OF THE LIVE /portal PAGE SHELL, 30 Nov 2026, for tests/test-portal-render.js.
+     The <body> is the published page's markup minus its scripts (GTM, Memberstack, the loader
+     embed); the <style> is the subset of the site's published Webflow stylesheet that touches
+     .hl-*, .hlp-*, [data-hl*] and the .w-* basics - i.e. the "before" this branch has to beat.
+     ONE DELIBERATE EDIT: the heading's data-hl is unit.display_name (live: unit.name). That is
+     the Webflow Designer change this branch asks for; everything else is as published.
+     The page's own embed <style> (tabs, cards, the clock) is inside the body, as on the site. -->
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;font-family:sans-serif}
+body{margin:0}
+html{height:100%}
+body{color:#333;background-color:#fff;min-height:100%;margin:0;font-family:Arial,sans-serif;font-size:14px;line-height:20px}
+html.w-mod-touch *{background-attachment:scroll!important}
+.w-inline-block{max-width:100%;display:inline-block}
+html[data-w-dynpage] [data-w-cloak]{color:#0000!important}
+.w-embed:before,.w-embed:after{content:" ";grid-area:1/1/2/2;display:table}
+.w-embed:after{clear:both}
+.w-nav{z-index:1000;background:#ddd;position:relative}
+.w-nav:before,.w-nav:after{content:" ";grid-area:1/1/2/2;display:table}
+.w-nav:after{clear:both}
+.w-nav-brand{float:left;color:#333;text-decoration:none;position:relative}
+.w-nav-link{vertical-align:top;color:#222;text-align:left;margin-left:auto;margin-right:auto;padding:20px;text-decoration:none;display:inline-block;position:relative}
+.w-nav-link.w--current{color:#0082f3}
+.w-nav-menu{float:right;position:relative}
+.w-nav-overlay{width:100%;display:none;position:absolute;top:100%;left:0;right:0;overflow:hidden}
+.w-nav-overlay [data-nav-menu-open]{top:0}
+.w-nav[data-animation=over-left] .w-nav-overlay{width:auto}
+.w-nav[data-animation=over-left] .w-nav-overlay,.w-nav[data-animation=over-left] [data-nav-menu-open]{z-index:1;top:0;right:auto}
+.w-nav[data-animation=over-right] .w-nav-overlay{width:auto}
+.w-nav[data-animation=over-right] .w-nav-overlay,.w-nav[data-animation=over-right] [data-nav-menu-open]{z-index:1;top:0;left:auto}
+.w-nav-button{float:right;cursor:pointer;-webkit-tap-highlight-color:#0000;tap-highlight-color:#0000;-webkit-user-select:none;user-select:none;padding:18px;font-size:24px;display:none;position:relative}
+.w-nav-button:focus{outline:0}
+.w-nav-button.w--open{color:#fff;background-color:#c8c8c8}
+.w-nav[data-collapse=all] .w-nav-menu{display:none}
+.w-nav[data-collapse=all] .w-nav-button,.w--nav-dropdown-open,.w--nav-dropdown-toggle-open{display:block}
+@media screen and (max-width:991px){.w-nav[data-collapse=medium] .w-nav-menu{display:none}.w-nav[data-collapse=medium] .w-nav-button{display:block}}
+@media screen and (max-width:767px){.w-nav[data-collapse=small] .w-nav-menu{display:none}.w-nav[data-collapse=small] .w-nav-button{display:block}.w-nav-brand{padding-left:10px}}
+@media screen and (max-width:479px){.w-nav[data-collapse=tiny] .w-nav-menu{display:none}.w-nav[data-collapse=tiny] .w-nav-button{display:block}}
+body{color:#333;font-family:Arial,Helvetica Neue,Helvetica,sans-serif;font-size:14px;line-height:20px}
+.hl-probe,.hl-probe._w-form{display:block}
+.hl-flow{color:var(--hl-ink,#3a3d3c)}
+.hl-shell{width:100%;max-width:46rem;margin:0 auto;padding:3rem 1.25rem 5rem}
+.hl-progress{grid-column-gap:.5rem;margin-bottom:2rem;display:flex}
+.hl-progress-item{opacity:.4;color:var(--hl-line,#c3c1c2);flex:1}
+.hl-progress-item.is-active{opacity:1;color:var(--hl-primary,#8a9380)}
+.hl-progress-item.is-done{opacity:.75;color:var(--hl-secondary,#845e46)}
+.hl-progress-dot{background-color:currentColor;border-radius:999px;height:3px;margin-bottom:.5rem}
+.hl-progress-label{text-transform:uppercase;letter-spacing:var(--hl-tracking,.12em);font-size:.75rem}
+.hl-status{min-height:1.5rem;margin-bottom:1rem;font-size:.875rem}
+.hl-status.is-error{color:#b00020}
+.hl-status.is-info{color:var(--hl-secondary,#845e46)}
+.hl-step{display:none}
+.hl-eyebrow{text-transform:uppercase;color:var(--hl-secondary,#845e46);letter-spacing:var(--hl-tracking,.12em);margin-bottom:.5rem;font-size:.75rem}
+.hl-title{font-size:2rem;line-height:1.15;font-family:var(--hl-font-display,inherit);margin-top:0;margin-bottom:.75rem}
+.hl-lede{max-width:34rem;margin-top:0;margin-bottom:2rem;font-size:1rem;line-height:1.6}
+.hl-card{border:1px solid #c3c1c2;border-color:var(--hl-line,#c3c1c2);border-radius:.25rem;border-radius:var(--hl-radius,.25rem);margin-bottom:1.5rem;padding:.25rem 1.25rem}
+.hl-row{grid-column-gap:1rem;border-bottom-style:solid;border-bottom-width:1px;border-bottom-color:var(--hl-line,#c3c1c2);justify-content:space-between;padding-top:.875rem;padding-bottom:.875rem;display:flex}
+.hl-row-key{opacity:.8;font-size:.875rem}
+.hl-row-value{text-align:right;font-size:.875rem}
+.hl-row-total{border-bottom-style:none}
+.hl-fee{grid-column-gap:1rem;color:#fff;background-color:var(--hl-primary,#8a9380);border-radius:.25rem;border-radius:var(--hl-radius,.25rem);justify-content:space-between;align-items:baseline;margin-bottom:2rem;padding:1.25rem;display:flex}
+.hl-fee-label{font-size:.875rem}
+.hl-fee-value{font-size:1.5rem;font-family:var(--hl-font-display,inherit)}
+.hl-fields{grid-column-gap:1.25rem;grid-row-gap:1rem;grid-template-rows:auto;grid-template-columns:1fr 1fr;margin-bottom:2rem;display:grid}
+.hl-fields._w-form{grid-column-gap:1.25rem;grid-row-gap:1.25rem;grid-template-rows:auto;grid-template-columns:1fr 1fr;margin-bottom:2rem;display:grid}
+.hl-field{display:block;position:relative}
+.hl-field.inline-div-0,.hl-field.inline-div-1{display:none}
+.hl-field-wide{grid-column:1/-1}
+.hl-label{text-transform:uppercase;letter-spacing:var(--hl-tracking,.12em);margin-bottom:.375rem;font-size:.75rem;display:block}
+.hl-input{width:100%;height:auto;color:var(--hl-ink,#3a3d3c);border:1px solid #c3c1c2;border-color:var(--hl-line,#c3c1c2);border-radius:.25rem;border-radius:var(--hl-radius,.25rem);background-color:#fff;margin-bottom:0;padding:.75rem;font-size:1rem;display:block}
+.hl-input:focus{border-color:var(--hl-primary,#8a9380)}
+.hl-input._w-input,.hl-input._w-select,.hl-input._w-input,.hl-input._w-select{color:#3a3d3c;background-color:#fff;border:1px solid #c3c1c2;border-radius:.25rem;width:100%;height:auto;margin-bottom:0;padding:.75rem;font-size:1rem;display:block}
+.hl-input.is-invalid{border-color:#b00020}
+.hl-hint{min-height:1rem;color:var(--hl-secondary,#845e46);margin-top:.375rem;font-size:.75rem}
+.hl-note{opacity:.75;font-size:.8125rem;line-height:1.5}
+.hl-suggest{z-index:20;border:1px solid #c3c1c2;border-color:var(--hl-line,#c3c1c2);border-radius:.25rem;border-radius:var(--hl-radius,.25rem);background-color:#fff;position:absolute;left:0;right:0;overflow:hidden}
+.hl-suggest.inline-div-2{display:none}
+.hl-suggest-item{cursor:pointer;border-bottom-style:solid;border-bottom-width:1px;border-bottom-color:var(--hl-line,#c3c1c2);padding:.625rem .75rem;font-size:.875rem}
+.hl-suggest-item:hover{color:#fff;background-color:var(--hl-primary-hover,#aeb6a5)}
+.hl-otp{margin-bottom:2rem}
+.hl-otp-link{color:var(--hl-secondary,#845e46);font-size:.9375rem;text-decoration:underline;display:inline-block}
+.hl-actions{grid-column-gap:.75rem;grid-row-gap:.75rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem;display:flex}
+.hl-btn{background-color:var(--hl-primary,#8a9380);color:#fff;text-transform:uppercase;cursor:pointer;letter-spacing:var(--hl-tracking,.12em);border:1px solid #8a9380;border-color:var(--hl-primary,#8a9380);border-radius:.25rem;border-radius:var(--hl-radius,.25rem);padding:.875rem 1.5rem;font-size:.875rem;text-decoration:none;display:inline-block}
+.hl-btn:hover{background-color:var(--hl-primary-hover,#aeb6a5);border-color:var(--hl-primary-hover,#aeb6a5)}
+.hl-btn.hl-btn-ghost{color:var(--hl-ink,#3a3d3c);border-color:var(--hl-line,#c3c1c2);background-color:#0000}
+.hl-btn.hl-btn-ghost:hover{border-color:var(--hl-ink,#3a3d3c);color:var(--hl-ink,#3a3d3c);background-color:#0000}
+.hl-btn-ghost{color:var(--hl-ink,#3a3d3c);border-color:#c3c1c2;border-color:var(--hl-line,#c3c1c2);background-color:#0000}
+.hl-form-wrap{margin-bottom:0;display:block}
+.hl-error{color:#b00020;min-height:1.125rem;margin-top:.375rem;font-size:.75rem;line-height:1.3;display:block}
+.hl-req{color:#b00020;margin-left:.2em}
+.hl-unit{grid-column-gap:1.5rem;grid-row-gap:1.5rem;grid-template-rows:auto;grid-template-columns:1fr 1fr;align-items:start;margin-bottom:1.5rem;display:grid}
+.hl-unit-media{grid-row-gap:.75rem;flex-direction:column;display:flex}
+.hl-unit-facts{display:block}
+.hl-unit-img{border:1px solid #c3c1c2;border-color:var(--hl-line,#c3c1c2);border-radius:.25rem;border-radius:var(--hl-radius,.25rem);background-color:#fff;width:100%;height:auto;display:block}
+.hl-p-loading{padding-top:4rem;padding-bottom:4rem}
+.hl-p-empty,.hl-p-body{display:none}
+.hl-switcher{flex:0 20rem;min-width:0;margin:0 1rem;display:none}
+.hl-switcher-list{grid-column-gap:.5rem;grid-row-gap:.5rem;flex-wrap:wrap;margin-top:.5rem;display:flex}
+.hl-switch-item{color:var(--hl-ink,#3a3d3c);border:1px solid #c3c1c2;border-color:var(--hl-line,#c3c1c2);border-radius:999px;padding:.5rem .875rem;font-size:.8125rem;text-decoration:none;display:inline-block}
+.hl-switch-item.is-current{color:#fff;background-color:var(--hl-primary,#8a9380);border-color:var(--hl-primary,#8a9380)}
+.hl-due{grid-column-gap:1rem;border:1px solid var(--hl-primary,#8a9380);color:var(--hl-ink,#3a3d3c);background-color:#faf9f8;border-radius:.25rem;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:2rem;padding:1.25rem 1.5rem;display:flex}
+.hl-due-num{font-size:2.5rem;line-height:1;font-family:var(--hl-font-display,inherit)}
+.hl-due-text{text-align:right;margin-left:auto;padding-bottom:0;display:block}
+.hl-due-label{font-size:.875rem}
+.hl-track{grid-column-gap:.5rem;margin-bottom:2rem;display:flex}
+.hl-track-item{opacity:.4;color:var(--hl-line,#c3c1c2);flex:1}
+.hl-track-item.is-active{opacity:1;color:var(--hl-primary,#8a9380)}
+.hl-track-item.is-done{opacity:.75;color:var(--hl-secondary,#845e46)}
+.hl-track-dot{background-color:currentColor;border-radius:999px;height:3px;margin-bottom:.5rem}
+.hl-track-label{text-transform:uppercase;letter-spacing:var(--hl-tracking,.12em);font-size:.75rem}
+.hl-panel{border:1px solid #c3c1c2;border-color:var(--hl-line,#c3c1c2);border-radius:.25rem;border-radius:var(--hl-radius,.25rem);margin-bottom:1.5rem;padding:1.5rem}
+.hl-substeps{margin-top:1rem;margin-bottom:1rem;display:block}
+.hl-substep{grid-column-gap:.875rem;opacity:.45;padding-top:.75rem;padding-bottom:.75rem;display:flex}
+.hl-substep.is-active,.hl-substep.is-done{opacity:1}
+.hl-substep-mark{border:2px solid #c3c1c2;border-color:var(--hl-line,#c3c1c2);border-radius:999px;flex-shrink:0;width:.875rem;height:.875rem;margin-top:.25rem}
+.hl-substep-mark.is-done{background-color:var(--hl-primary,#8a9380);border-color:var(--hl-primary,#8a9380);justify-content:center;align-items:center;display:flex}
+.hl-substep-mark.is-done:after{color:#fff;content:"✓";font-size:.5rem;font-weight:700;line-height:1}
+.hl-substep-mark.is-active{border-color:var(--hl-primary,#8a9380);background-color:#0000}
+.hl-substep-title{font-size:.9375rem}
+.hl-clock{grid-column-gap:10px;grid-row-gap:10px;align-items:flex-start;display:flex}
+.hl-clock-unit{flex-direction:column;align-items:center;min-width:54px;display:flex}
+.hl-clock-num{font-variant-numeric:tabular-nums;color:inherit;font-size:34px;font-weight:600;line-height:1.1}
+.hl-clock-label{opacity:.6;letter-spacing:.08em;text-transform:uppercase;color:inherit;margin-top:4px;font-size:11px}
+.hl-clock-sep{opacity:.45;color:inherit;font-size:28px;line-height:1.3}
+.hl-clock-cap{color:var(--hl-primary,#8a9380);flex:1 0 100%;margin-bottom:.25rem;font-size:.9375rem;font-weight:600;line-height:1.35}
+.hl-topbar{z-index:50;grid-column-gap:1rem;grid-row-gap:1rem;border-bottom:1px solid var(--hl-line,#c3c1c2);-webkit-backdrop-filter:saturate(1.4)blur(10px);backdrop-filter:saturate(1.4)blur(10px);background-color:#fffffff0;justify-content:space-between;align-items:center;padding:.75rem 1.25rem;display:flex;position:sticky;top:0}
+.hl-topbar-brand{line-height:0;display:block}
+.hl-topbar-logo{width:auto;height:33px;display:block}
+.hl-topbar-out{opacity:.6;letter-spacing:.06em;text-transform:uppercase;color:var(--hl-ink,#3a3d3c);font-size:.75rem;text-decoration:none}
+.hl-topbar-out:hover{opacity:1}
+.hl-due-date{opacity:.75;white-space:nowrap;font-size:.9375rem;line-height:1.4}
+.hl-topbar-menu{flex:none;margin-left:.25rem;position:relative}
+.hl-topbar-mark{width:auto;height:26px;display:none}
+.hl-tabpanel{outline-style:none}
+.hlp-grid{grid-column-gap:3.5rem;grid-row-gap:3.5rem;grid-template-rows:auto;grid-template-columns:1fr 1fr;align-items:start;margin-top:2rem;display:grid}
+.hlp-facts{margin:0}
+.hlp-fact{grid-column-gap:1.5rem;grid-row-gap:1.5rem;border-bottom:1px solid var(--hl-line,#c3c1c2);justify-content:space-between;padding:.7rem 0;display:flex}
+.hlp-fact-t{opacity:.6;margin:0;font-size:.875rem}
+.hlp-fact-v{text-align:right;margin:0;font-size:.9375rem}
+.hlp-memo{margin-top:2rem}
+.hlp-ledger{border:1px solid var(--hl-line,#c3c1c2);border-top-left-radius:var(--hl-radius,.25rem);border-top-right-radius:var(--hl-radius,.25rem);border-bottom-right-radius:var(--hl-radius,.25rem);border-bottom-left-radius:var(--hl-radius,.25rem);background-color:#fff;padding:1.75rem}
+.hlp-line{grid-column-gap:1.5rem;grid-row-gap:1.5rem;justify-content:space-between;align-items:baseline;padding:.6rem 0;font-size:.9375rem;display:flex}
+.hlp-line-muted{opacity:.45}
+.hlp-line-small{opacity:.7;padding:.35rem 0;font-size:.8125rem}
+.hlp-num{white-space:nowrap;font-variant-numeric:tabular-nums}
+.hlp-total{border-top:1px solid var(--hl-ink,#3a3d3c);margin-top:.6rem;padding-top:1rem;font-size:1.125rem;font-weight:500}
+.hlp-rule{background:var(--hl-line,#c3c1c2);height:1px;margin:1.25rem 0 .5rem}
+.hlp-note{margin-top:1.25rem}
+.hlp-sec-next{border-top:1px solid var(--hl-line,#c3c1c2);margin-top:3.5rem;padding-top:2.5rem}
+.hlp-list{grid-column-gap:.5rem;grid-row-gap:.5rem;flex-direction:column;margin-top:1.5rem;display:flex}
+.hlp-doc{grid-column-gap:.9rem;grid-row-gap:.9rem;border:1px solid var(--hl-line,#c3c1c2);border-top-left-radius:var(--hl-radius,.25rem);border-top-right-radius:var(--hl-radius,.25rem);border-bottom-right-radius:var(--hl-radius,.25rem);border-bottom-left-radius:var(--hl-radius,.25rem);color:var(--hl-ink,#3a3d3c);background-color:#fff;align-items:center;padding:1rem 1.15rem;text-decoration:none;display:flex}
+.hlp-doc-mark{background:var(--hl-primary,#8a9380);border-radius:2px;flex:none;width:.5rem;height:2rem}
+.hlp-doc-mark-alt{background:var(--hl-secondary,#845e46)}
+.hlp-doc-name{flex:auto;font-size:.9375rem}
+.hlp-doc-go{opacity:.55;letter-spacing:.12em;text-transform:uppercase;flex:none;font-size:.75rem}
+.hlp-empty{text-align:center;border:1px dashed var(--hl-line,#c3c1c2);border-top-left-radius:var(--hl-radius,.25rem);border-top-right-radius:var(--hl-radius,.25rem);border-bottom-right-radius:var(--hl-radius,.25rem);border-bottom-left-radius:var(--hl-radius,.25rem);margin-top:1.5rem;padding:2.25rem 1.5rem}
+.hlp-empty-title{margin:0 0 .4rem;font-size:1rem}
+.hl-otp-1{border:1px solid var(--hl-line,#c3c1c2);border-top-left-radius:var(--hl-radius,.25rem);border-top-right-radius:var(--hl-radius,.25rem);border-bottom-right-radius:var(--hl-radius,.25rem);border-bottom-left-radius:var(--hl-radius,.25rem);background-color:#fff;margin:0 0 2rem;padding:1.5rem}
+.hl-otp-head{letter-spacing:.14em;text-transform:uppercase;color:var(--hl-secondary,#845e46);margin-bottom:.75rem;font-size:.75rem;font-weight:600}
+.hl-otp-copy{opacity:.75;margin:0 0 1rem;font-size:.9375rem;line-height:1.6}
+.hl-otp-date{opacity:.6;margin-top:.75rem;font-size:.8125rem}
+.hl-btn-quiet{border:1px solid var(--hl-primary,#8a9380);color:var(--hl-primary,#8a9380);background-color:#0000}
+.hl-step-act{grid-column-gap:.9rem;grid-row-gap:.9rem;flex-wrap:wrap;align-items:center;margin-top:.75rem;display:flex}
+.hl-step-btn{color:var(--hl-primary,#8a9380);letter-spacing:.02em;align-items:center;gap:.3rem;margin-top:.45rem;font-size:.8125rem;font-weight:600;text-decoration:none;display:inline-flex}
+.hl-step-btn:hover{text-decoration:underline}
+.hl-step-btn:after{content:"→";font-size:.95em;line-height:1;transition:transform .15s}
+.hl-step-logo{opacity:.85;width:auto;height:22px;display:block}
+.hlp-shots{grid-column-gap:.75rem;grid-row-gap:.75rem;padding-bottom:.5rem;display:flex;overflow-x:auto}
+.hlp-shot{width:15rem;color:inherit;border:1px solid var(--hl-line);border-top-left-radius:var(--hl-radius);border-top-right-radius:var(--hl-radius);border-bottom-right-radius:var(--hl-radius);border-bottom-left-radius:var(--hl-radius);flex:none;text-decoration:none;overflow:hidden}
+.hlp-shot-img{object-fit:cover;width:100%;height:10rem;display:block}
+.hlp-shot-cap{text-transform:uppercase;letter-spacing:var(--hl-tracking);padding:.6rem .75rem;font-size:.8125rem;display:block}
+.hlp-team{grid-column-gap:1rem;grid-row-gap:1rem;grid-template-rows:auto;grid-template-columns:repeat(3,1fr);display:grid}
+.hlp-person{border:1px solid var(--hl-line);border-top-left-radius:var(--hl-radius);border-top-right-radius:var(--hl-radius);border-bottom-right-radius:var(--hl-radius);border-bottom-left-radius:var(--hl-radius);padding:1rem}
+.hlp-person-img{object-fit:cover;border-radius:100%;width:4.5rem;height:4.5rem;margin-bottom:.75rem;display:block}
+.hlp-person-name{font-weight:600}
+.hlp-person-role{opacity:.75;margin-top:.15rem;font-size:.875rem}
+.hlp-person-bio{margin-top:.6rem;font-size:.875rem}
+.hlp-person-co{opacity:.55;letter-spacing:.04em;margin-top:.15rem;font-size:.8125rem}
+.hlp-person-site{color:var(--hl-secondary,#845e46);margin-top:.6rem;font-size:.8125rem;text-decoration:underline;display:inline-block}
+.hlp-aside{margin-top:2.5rem}
+.hlp-contacts{border:1px solid var(--hl-line,#c3c1c2);border-radius:var(--hl-radius,.25rem);background-color:#fff;padding:1.25rem}
+.hlp-contacts-h{opacity:.55;letter-spacing:.14em;text-transform:uppercase;margin:0 0 1rem;font-size:.6875rem;font-weight:600}
+.hlp-contact{border-top:1px solid var(--hl-line,#c3c1c2);padding-top:.85rem;padding-bottom:.85rem}
+.hlp-contact-name{font-size:.9375rem;font-weight:600}
+.hlp-contact-role{opacity:.6;letter-spacing:.04em;margin-top:.1rem;margin-bottom:.5rem;font-size:.75rem}
+.hlp-contact-link{color:var(--hl-ink,#3a3d3c);word-break:break-word;margin-top:.25rem;font-size:.875rem;text-decoration:none;display:block}
+.hlp-lede{opacity:.68;max-width:40rem;margin:0 0 .5rem;font-size:.9375rem;line-height:1.6}
+.hlp-person-reach{border-top:1px solid var(--hl-line,#c3c1c2);margin-top:.7rem;padding-top:.7rem}
+.hl-choices{margin-top:2rem;margin-bottom:1.5rem}
+@media screen and (max-width:991px){.hlp-grid{grid-column-gap:2.5rem;grid-row-gap:2.5rem;grid-template-rows:auto;grid-template-columns:1fr}.hlp-col-ledger{order:-1}}
+@media screen and (max-width:767px){.hl-shell{padding-top:2rem;padding-bottom:3rem}.hl-title{font-size:1.625rem}.hl-fields,.hl-unit{grid-template-columns:1fr}.hl-unit-media{flex-direction:row}.hl-track{grid-column-gap:.25rem}.hl-topbar-logo{display:none}.hl-topbar-mark{display:block}.hlp-team{grid-template-rows:auto;grid-template-columns:1fr}}
+@media screen and (max-width:479px){.hl-progress-label{letter-spacing:.06em;font-size:.625rem}.hlp-doc{grid-column-gap:.75rem;grid-row-gap:.75rem;padding:.9rem 1rem}.hlp-doc-go{display:none}}
+</style></head>
+<body><div data-hl-login="/portal-login" data-hl-theme="" data-hl-portal="" class="hl-flow"><div class="hl-topbar"><a href="/portal" aria-label="Heartland owners portal" aria-current="page" class="hl-topbar-brand w-inline-block w--current"><img src="https://cdn.prod.website-files.com/61110f294933f9d0faf6d77f/63775095c7a7e9148acf7be7_Heartland_Dark.avif" loading="lazy" alt="Heartland" class="hl-topbar-logo"/><img src="https://cdn.prod.website-files.com/61110f294933f9d0faf6d77f/6a952cf41ae5d937321d256a_logo-mark-black.svg" loading="lazy" alt="Heartland" class="hl-topbar-mark"/></a><div data-hl-switcher="" class="hl-switcher"><div data-hl-switcher-list="" class="hl-switcher-list"></div></div><div data-hl-topbar-menu="" class="hl-topbar-menu"><a href="#" data-ms-action="logout" class="hl-topbar-out">Log out</a></div></div><div class="hl-shell"><div data-hl-portal-loading="" class="hl-p-loading"><div class="hl-lede">Loading your home…</div></div><div data-hl-portal-empty="" class="hl-p-empty"><h1 class="hl-title">Your home</h1><p data-hl-portal-message="" class="hl-lede">You have no reservations yet.</p><div class="hl-actions"><a data-hl-login-link="" href="/portal-login" class="hl-btn">Log in</a></div></div><div data-hl-portal-body="" class="hl-p-body"><div data-hl="property_name" class="hl-eyebrow">Heartland</div><h1 data-hl="unit.display_name" class="hl-title">Your home</h1><div class="w-embed"><!-- ===========================================================================
+     THE PORTAL'S FOUR SCREENS, as TABS ON THIS PAGE. member_reservations_view returns
+     everything all four need in the single auth exchange, so separate pages paid for
+     the same Memberstack exchange and the same Xano round trip - from South Africa -
+     once per page, to show data the first load already had.
+
+     STILL REAL ANCHORS with real hrefs: they work before the bundle runs and they still
+     work if it breaks. data-hl-tab names the panel. The team tab has no legacy page, so
+     its href is the query form the bundle itself writes - ?tab=team.
+
+     data-hl-nav is also the collapse hook: when these wrap onto a second line the row
+     becomes a native select. It MEASURES rather than guessing from a breakpoint, which
+     is why flex-wrap MUST stay wrap.
+
+     THE SHARED STYLING LIVES HERE because this block is on the page whichever tab is
+     open. A rule defined twice is a rule that will one day be edited in the copy that
+     loses.
+     =========================================================================== -->
+<nav class="hlp-nav" data-hl-nav aria-label="Your home">
+  <a class="hlp-nav-link is-here" href="/portal" data-hl-tab="home" aria-current="page">Your home</a>
+  <a class="hlp-nav-link" href="/portal-order" data-hl-tab="order">Your order</a>
+  <a class="hlp-nav-link" href="/portal-documents" data-hl-tab="documents">Documents</a>
+  <a class="hlp-nav-link" href="/portal?tab=team" data-hl-tab="team">Your team</a>
+</nav>
+
+<style>
+  /* ---------------------------------------------------------------- the tabs */
+  .hlp-nav {
+    display: flex; flex-wrap: wrap; gap: 0.15rem;
+    margin: 1.25rem 0 2rem; padding-bottom: 0;
+    border-bottom: 1px solid var(--hl-line, #c3c1c2);
+  }
+  .hlp-nav-link {
+    padding: 0.5rem 0.65rem 0.7rem;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    font-size: 0.75rem; letter-spacing: 0.06em; white-space: nowrap;
+    text-transform: uppercase; text-decoration: none;
+    color: var(--hl-ink, #3a3d3c); opacity: 0.62;
+    transition: opacity 0.18s ease, border-color 0.18s ease;
+  }
+  .hlp-nav-link:hover { opacity: 1; border-bottom-color: var(--hl-line, #c3c1c2); }
+  .hlp-nav-link.is-here {
+    opacity: 1; color: var(--hl-primary, #8a9380);
+    border-bottom-color: var(--hl-primary, #8a9380);
+  }
+  .hlp-nav.is-collapsed { border-bottom: none; }
+
+  .hlp-tpl { display: none; }
+  .hlp-muted { margin: 0.75rem 0 0; font-size: 0.8125rem; line-height: 1.55; opacity: 0.55; }
+
+  /* ---------------------------------------------------------------------------
+     ONE CARD, ONE TITLE, ONE GAP.
+
+     THE PANELS' HEADINGS AND SECTIONS CARRY NO CLASSES - the Webflow element builder
+     silently drops a class from a Heading, a Paragraph or a Section - so this is
+     written against ELEMENTS, which is also why it cannot drift: a section added next
+     month is a card without anybody remembering to make it one.
+
+     EVERY RULE IS SCOPED TO [data-hl-portal]. .hl-title, .hl-panel, .hl-card and the
+     rest are shared with the reserve flow, which is LIVE AND SELLING POLARIS.
+     --------------------------------------------------------------------------- */
+  [data-hl-portal] .hl-shell { max-width: 64rem; }
+
+  [data-hl-portal] .hl-title { font-size: 1.625rem; margin-bottom: 0.5rem; }
+  [data-hl-portal] .hl-lede { font-size: 0.9375rem; margin-bottom: 1.75rem; }
+  [data-hl-portal] .hl-due-num { font-size: 1.75rem; }
+  [data-hl-portal] .hl-fee-value { font-size: 1.25rem; }
+  [data-hl-portal] .hl-clock-num { font-size: 26px; }
+  [data-hl-portal] .hl-clock-sep { font-size: 21px; }
+  [data-hl-portal] .hl-clock-cap { font-size: 0.875rem; }
+
+  /* The card. */
+  [data-hl-portal] .hl-tabpanel section,
+  [data-hl-portal] .hl-panel,
+  [data-hl-portal] .hl-card,
+  [data-hl-portal] .hl-otp-1,
+  [data-hl-portal] .hlp-contacts {
+    margin: 0 0 1.5rem;
+    padding: 1.5rem;
+    background-color: #fff;
+    border: 1px solid var(--hl-line, #c3c1c2);
+    border-radius: var(--hl-radius, 0.25rem);
+  }
+  [data-hl-portal] .hl-due { margin: 0 0 1.5rem; padding: 1.5rem; }
+  [data-hl-portal] .hl-track { margin: 0 0 1.5rem; }
+  [data-hl-portal] .hl-note { margin: 0 0 1.5rem; }
+
+  [data-hl-portal] .hl-tabpanel section > *:last-child,
+  [data-hl-portal] .hl-panel > *:last-child,
+  [data-hl-portal] .hl-card > *:last-child,
+  [data-hl-portal] .hl-otp-1 > *:last-child { margin-bottom: 0; }
+
+  /* ONE CARD TITLE, and it is the EYEBROW - small, uppercase, letter-spaced, in the
+     secondary colour. "Where you are" already looked like this and was right. */
+  [data-hl-portal] .hl-tabpanel h2,
+  [data-hl-portal] .hl-otp-head,
+  [data-hl-portal] .hlp-contacts-h {
+    margin: 0 0 0.75rem;
+    font-family: inherit;
+    font-size: 0.75rem; font-weight: 400; line-height: 1.4;
+    letter-spacing: var(--hl-tracking, 0.12em);
+    text-transform: uppercase;
+    color: var(--hl-secondary, #845e46); opacity: 1;
+  }
+
+  /* The sub-label INSIDE a card - Renders, Floor plans. Subordinate to the title. */
+  [data-hl-portal] .hl-tabpanel h3 {
+    margin: 1.75rem 0 0.75rem;
+    font-size: 0.6875rem; font-weight: 600;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--hl-ink, #3a3d3c); opacity: 0.45;
+  }
+  [data-hl-portal] .hl-tabpanel section > h3:first-child { margin-top: 0; }
+
+  [data-hl-portal] .hl-tabpanel section > p,
+  [data-hl-portal] .hlp-lede {
+    margin: 0 0 1.25rem;
+    font-size: 0.9375rem; line-height: 1.6; opacity: 0.68;
+    max-width: 42rem;
+  }
+
+  [data-hl-portal] .hlp-list { margin-top: 0; }
+  [data-hl-portal] .hlp-empty { margin-top: 0; }
+  [data-hl-portal] .hlp-doc-go { padding-left: 0.75rem; }
+
+  /* A caption under a thumbnail is a label, not body copy. */
+  [data-hl-portal] .hlp-shot-cap {
+    font-size: 0.6875rem; letter-spacing: 0.1em; opacity: 0.6;
+    padding-top: 0.5rem; padding-bottom: 0.5rem;
+  }
+
+  /* ---------------------------------------------------------------------------
+     THE DEADLINE CARD, LAID OUT EXPLICITLY. The caption takes a full row of its own;
+     the clock and the date share the next one.
+     --------------------------------------------------------------------------- */
+  [data-hl-portal] .hl-due {
+    display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 0.5rem 1.5rem;
+  }
+  [data-hl-portal] .hl-clock-cap { flex: 1 0 100%; margin-bottom: 0.35rem; }
+  [data-hl-portal] .hl-clock { flex: 0 1 auto; }
+  [data-hl-portal] .hl-due-text { flex: 0 1 auto; text-align: right; }
+  @media (max-width: 520px) {
+    [data-hl-portal] .hl-due-text { flex: 1 0 100%; text-align: left; }
+  }
+
+  /* ---------------------------------------------------------------------------
+     THE ACTION BELONGS TO ITS STEP. "Pre-qualify with the bank" sat nineteen pixels
+     below the sentence it acts on - .hl-step-act's own margin plus the link's - which
+     read as a loose button between two steps rather than the thing this step asks you
+     to do. Close it up and the association is obvious without a box round it.
+     --------------------------------------------------------------------------- */
+  [data-hl-portal] .hl-step-act { margin-top: 0.35rem; }
+  [data-hl-portal] .hl-step-btn { margin-top: 0; }
+
+  /* A step's text column may shrink below its content's width, so a long word or a
+     button never widens the card. (Moved here from the retired step-slides embed.) */
+  [data-hl-portal] .hl-substep > div:not([data-hl-mark]) { min-width: 0; flex: 1 1 auto; }
+
+  /* ---------------------------------------------------------------------------
+     THE LOADING STATE. It is the first thing a buyer sees on every visit and it was a
+     line of text against the top-left corner. Centred, with a spinner above it, so the
+     wait looks deliberate rather than broken.
+
+     THE SPINNER IS A PSEUDO-ELEMENT, so the Designer markup needs nothing added and
+     there is no element for a future edit to delete by accident. prefers-reduced-motion
+     stops it turning - a spinner is decoration, and for some people it is worse.
+     --------------------------------------------------------------------------- */
+  [data-hl-portal] .hl-p-loading {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 1.1rem;
+    min-height: 45vh; text-align: center;
+  }
+  [data-hl-portal] .hl-p-loading::before {
+    content: "";
+    width: 2.25rem; height: 2.25rem;
+    border-radius: 999px;
+    border: 2px solid var(--hl-line, #c3c1c2);
+    border-top-color: var(--hl-primary, #8a9380);
+    animation: hl-spin 0.8s linear infinite;
+  }
+  [data-hl-portal] .hl-p-loading .hl-lede {
+    margin: 0; max-width: 22rem;
+    font-size: 0.9375rem; opacity: 0.6;
+  }
+  @keyframes hl-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    [data-hl-portal] .hl-p-loading::before { animation: none; }
+  }
+
+  /* ---------------------------------------------------------------------------
+     THE NAVBAR. The brand, the home switcher and the menu sit on one line, centred on
+     each other rather than on the tallest box, with the switcher a clear step away from
+     the logo instead of touching it.
+
+     THE LOGO SWAP IS WEBFLOW'S, NOT THIS BLOCK'S. The Designer already hides the
+     wordmark and shows the mark at its own 767px breakpoint, and it works. An earlier
+     version of this file added a SECOND swap at 600px with a higher specificity, and
+     between 601 and 767 that hid BOTH - Webflow's rule dropped the wordmark and this
+     one dropped the mark, leaving a navbar with no logo at all. Caught by reading the
+     stylesheet rather than the page, because nothing looks wrong at either end of that
+     band. All this does now is size the mark and close the gap, inside Webflow's own
+     breakpoint.
+     --------------------------------------------------------------------------- */
+  [data-hl-portal] .hl-topbar { align-items: center; }
+  [data-hl-portal] .hl-topbar-brand,
+  [data-hl-portal] .hl-switcher,
+  [data-hl-portal] .hl-topbar-menu {
+    display: flex; align-items: center; align-self: center;
+  }
+  [data-hl-portal] .hl-switcher { margin-left: 1.25rem; }
+  [data-hl-portal] .hl-switcher-list { display: flex; align-items: center; }
+  [data-hl-portal] .hl-topbar-menu { margin-left: auto; }
+
+  @media (max-width: 767px) {
+    [data-hl-portal] .hl-topbar-mark { height: 1.85rem; width: auto; }
+    [data-hl-portal] .hl-switcher { margin-left: 0.85rem; }
+  }
+
+  /* A person's own number and address, on their own card. Same treatment as the
+     contacts card, so the two read as one system rather than two lists. */
+  [data-hl-portal] .hlp-person-reach { margin-top: 0.7rem; }
+
+  /* ---------------------------------------------------------------------------
+     LESS WRAPPING (P1, 20 Nov). A pill button reads as one thing only on one line, a
+     summary row is a label and a figure, and a phone number or address broken in two
+     is copied wrongly. Prices keep the R 8 895 000 format; nowrap keeps them whole.
+     Scoped to the portal - .hl-btn is shared with the live reserve flow.
+     --------------------------------------------------------------------------- */
+  [data-hl-portal] .hl-btn,
+  [data-hl-portal] .hl-step-btn,
+  [data-hl-portal] .hlp-contact-link { white-space: nowrap; }
+  [data-hl-portal] .hlp-aside .hl-row { gap: 1rem; }
+  [data-hl-portal] .hlp-aside .hl-row-key,
+  [data-hl-portal] .hlp-aside .hl-row-value { white-space: nowrap; }
+  [data-hl-portal] .hlp-aside .hl-row-value { text-align: right; }
+  /* The total's figure is large; where label and figure do not both fit on one line,
+     the figure takes the next line, right-aligned - each still whole. */
+  [data-hl-portal] .hlp-aside .hl-row-total { flex-wrap: wrap; row-gap: 0.25rem; }
+  [data-hl-portal] .hlp-aside .hl-row-total .hl-row-value { margin-left: auto; }
+  [data-hl-portal] .hlp-aside .hl-btn { max-width: 100%; }
+  /* A narrow phone gets a slimmer pill rather than a broken one. */
+  @media (max-width: 400px) {
+    [data-hl-portal] .hlp-aside .hl-btn { padding-left: 1.1rem; padding-right: 1.1rem; }
+  }
+
+  /* ---------------------------------------------------------------------------
+     THE SIDE COLUMN (P1, 20 Nov): the slides card, the Offer to Purchase, Your
+     reservation, then the contacts. 360px beside the steps from 992px; below that it
+     follows the main column, as the P1 design wraps.
+
+     display IS !important ON PURPOSE: showTab writes display:block INLINE, and an
+     inline style beats a stylesheet. The .is-active class the same function sets keeps
+     it off hidden panels.
+
+     NOT STICKY ANY MORE. Four cards are taller than most laptop screens, and a sticky
+     column taller than the viewport hides its own bottom until the page ends.
+
+     THE SLIDES CARD'S FRAME IS HERE (it is a .hl-card drawn in the Designer); what goes
+     inside it is drawn and styled by heartland-reserve.js. Empty means the bundle has
+     not drawn it yet, or the step has no deck - either way there is no frame to show.
+     --------------------------------------------------------------------------- */
+  .hlp-aside { margin: 0 0 1.5rem; }
+  [data-hl-portal] .hlp-aside > *:last-child { margin-bottom: 0; }
+  [data-hl-portal] .hl-tabpanel .hlp-aside [data-hl-slides-card] { padding: 1rem; }
+  [data-hl-portal] [data-hl-slides-card]:empty { display: none; }
+  [data-hl-portal] [data-hl-empty="contacts"] {
+    font-size: 0.875rem; line-height: 1.5; opacity: 0.6;
+  }
+
+  @media (min-width: 992px) {
+    [data-hl-portal] .hl-tabpanel[data-hl-tab-panel="home"].is-active {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) 22.5rem;
+      column-gap: 1.5rem;
+      align-items: start;
+    }
+    [data-hl-portal] .hl-tabpanel[data-hl-tab-panel="home"].is-active > * {
+      grid-column: 1; min-width: 0;
+    }
+    [data-hl-portal] .hl-tabpanel[data-hl-tab-panel="home"].is-active > .hlp-aside {
+      grid-column: 2;
+      grid-row: 1 / span 50;
+      min-width: 0;
+      margin-bottom: 0;
+    }
+  }
+
+  @media (max-width: 991px) { .hlp-team { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 767px) { .hlp-team { grid-template-columns: 1fr; } }
+</style>
+</div><div data-hl-tab-panel="home" class="hl-tabpanel"><p class="hl-lede">Everything about your purchase, and what happens next.</p><div data-hl-countdown-wrap="" class="hl-due"><div data-hl-countdown-label="" class="hl-clock-cap">Time left in this step</div><div data-hl-cd="" class="hl-clock"><div class="hl-clock-unit"><div data-hl-cd-d="" class="hl-clock-num">0</div><div data-hl-cd-d-label="" class="hl-clock-label">Days</div></div><div class="hl-clock-sep">:</div><div class="hl-clock-unit"><div data-hl-cd-h="" class="hl-clock-num">00</div><div data-hl-cd-h-label="" class="hl-clock-label">Hours</div></div><div class="hl-clock-sep">:</div><div class="hl-clock-unit"><div data-hl-cd-m="" class="hl-clock-num">00</div><div data-hl-cd-m-label="" class="hl-clock-label">Minutes</div></div><div class="hl-clock-sep">:</div><div class="hl-clock-unit"><div data-hl-cd-s="" class="hl-clock-num">00</div><div data-hl-cd-s-label="" class="hl-clock-label">Seconds</div></div></div><div class="hl-due-text"><div class="hl-due-date">Due <span data-hl-due=""></span></div></div></div><div class="hl-track"><div data-hl-stage="reserve" class="hl-track-item"><div class="hl-track-dot"></div><div class="hl-track-label">Reserve</div></div><div data-hl-stage="finance" class="hl-track-item"><div class="hl-track-dot"></div><div class="hl-track-label">Finance</div></div><div data-hl-stage="build" class="hl-track-item"><div class="hl-track-dot"></div><div class="hl-track-label">Build</div></div><div data-hl-stage="move-in" class="hl-track-item"><div class="hl-track-dot"></div><div class="hl-track-label">Move in</div></div></div><div class="hl-panel"><div class="hl-eyebrow">Where you are</div><div class="hl-substeps"><div data-hl-substage="pre-qualify" class="hl-substep"><div data-hl-mark="" class="hl-substep-mark"></div><div><div class="hl-substep-title">Pre-qualify</div><div class="hl-note">Confirm what you can borrow before the offer is drawn up.</div><div data-hl-step-action="pre-qualify" class="hl-step-act"><a data-hl-step-link="" href="#" class="hl-step-btn">Pre-qualify online</a><img src="" alt="" class="hl-step-logo"/></div></div></div><div data-hl-substage="sign-otp" class="hl-substep"><div data-hl-mark="" class="hl-substep-mark"></div><div><div class="hl-substep-title">Sign your Offer to Purchase</div><div class="hl-note">The document that makes your home yours.</div><div data-hl-step-action="sign-otp" class="hl-step-act"><a data-hl-step-link="" href="#" class="hl-step-btn">Sign the Offer to Purchase</a></div></div></div><div data-hl-substage="pay-deposit" class="hl-substep"><div data-hl-mark="" class="hl-substep-mark"></div><div><div class="hl-substep-title">Pay the deposit</div><div class="hl-note">Settled with the attorneys, not on this site.</div></div></div><div data-hl-substage="bond-approval" class="hl-substep"><div data-hl-mark="" class="hl-substep-mark"></div><div><div class="hl-substep-title">Bond approval</div><div class="hl-note">Your bank has 30 days from here.</div></div></div><div data-hl-substage="bond-approved" class="hl-substep"><div data-hl-mark="" class="hl-substep-mark"></div><div><div class="hl-substep-title">Bond approved</div><div class="hl-note">Approval granted and the paperwork lodged.</div></div></div><div data-hl-substage="transfer-attorneys" class="hl-substep"><div data-hl-mark="" class="hl-substep-mark"></div><div><div class="hl-substep-title">Transfer</div><div class="hl-note">The attorneys register the property in your name.</div></div></div></div><div data-hl-route="bond" class="hl-note">You are buying with a bond, so your steps include the bank’s approval.</div><div data-hl-route="cash" class="hl-note">You are buying cash, so there is no bond application to wait on.</div></div><section><h2>Your home</h2><p>The renders and the plans for the home you chose.</p><h3>Renders</h3><div data-hl-lightbox="" data-hl-list="gallery" class="hlp-shots"><a data-hl-row="" data-hl-attr="href:url" href="#" class="hlp-shot hlp-tpl w-inline-block"><img data-hl-attr="src:url" alt="" class="hlp-shot-img"/><span data-hl="label" class="hlp-shot-cap">Render</span></a></div><div data-hl-empty="gallery" class="hlp-empty">Images of your home will appear here.</div><h3>Floor plans</h3><div data-hl-list="floorplans" class="hlp-list"><a data-hl-row="" data-hl-attr="href:url" href="#" class="hlp-doc hlp-tpl"><span class="hlp-doc-mark hlp-doc-mark-alt"></span><span data-hl="label" class="hlp-doc-name">Floor plan</span><span class="hlp-doc-go">Open</span></a></div><div data-hl-empty="floorplans" class="hlp-empty">Your floor plans will appear here.</div></section><div class="hl-note">Your Heartland team is a phone call away if anything here is not what you expected.</div><div data-hl-aside="" class="hlp-aside"><div data-hl-slides-card="" class="hl-card"></div><div data-hl-otp="" class="hl-otp-1"><div class="hl-otp-head">Your Offer to Purchase</div><div data-hl-otp-sign=""><p class="hl-otp-copy">This is the document that makes the home yours. It opens in a new tab and is signed online.</p><a data-hl-otp-link="" href="#" class="hl-btn">Sign your Offer to Purchase</a></div><div data-hl-otp-signed=""><p class="hl-otp-copy">Signed and returned. Your copy is below.</p><a data-hl-otp-doc="" href="#" class="hl-btn hl-btn-quiet">View signed Offer to Purchase</a><div class="hl-otp-date">Copy received <span data-hl-otp-date=""></span></div></div><div data-hl-otp-waiting=""><p class="hl-otp-copy">We are preparing your Offer to Purchase. It will appear here as soon as it is ready, and we will let you know.</p></div><div data-hl-otp-blocked=""><p class="hl-otp-copy">The time to sign has passed, so the document is not available here. Your Heartland contact will be in touch.</p></div></div><div class="hl-card"><div class="hl-eyebrow">Your reservation</div><div class="hl-row"><div class="hl-row-key">Reservation number</div><div data-hl="reference" class="hl-row-value">—</div></div><div data-hl-show="unit.bedrooms" class="hl-row"><div class="hl-row-key">Bedrooms</div><div data-hl="unit.bedrooms" class="hl-row-value">—</div></div><div data-hl-show="unit.bathrooms" class="hl-row"><div class="hl-row-key">Bathrooms</div><div data-hl="unit.bathrooms" class="hl-row-value">—</div></div><div class="hl-row"><div class="hl-row-key">Upgrades</div><div data-hl="addons_total_cents" class="hl-row-value">—</div></div><div data-hl-show="purchase_deposit_cents" class="hl-row"><div class="hl-row-key">Purchase deposit</div><div data-hl="purchase_deposit_cents" class="hl-row-value">—</div></div><div class="hl-row hl-row-total"><div class="hl-row-key">Purchase price</div><div data-hl="total_cents" class="hl-row-value">—</div></div></div><div class="hlp-contacts"><div class="hlp-contacts-h">Get in touch</div><div data-hl-list="contacts"><div data-hl-row="" class="hlp-contact hlp-tpl"><div data-hl="name" class="hlp-contact-name">Name</div><div data-hl-show="has_label" data-hl="label" class="hlp-contact-role">Role</div><a data-hl-show="has_phone" data-hl="phone" data-hl-attr="href:phone_href" href="#" class="hlp-contact-link">Phone</a><a data-hl-show="has_email" data-hl="email" data-hl-attr="href:email_href" href="#" class="hlp-contact-link">Email</a></div></div><div data-hl-empty="contacts">Your Heartland contact will be listed here.</div></div></div></div><div data-hl-tab-panel="order" class="hl-tabpanel"><section><h2>Your order</h2><p>Your home, your choices and the price.</p><div class="hlp-grid"><div><h3>Your home</h3><dl class="hlp-facts hlp-facts"><div class="hlp-fact"><dt class="hlp-fact-t hlp-fact-t">Home</dt><dd data-hl="unit.display_name" class="hlp-fact-v hlp-fact-v">—</dd></div><div data-hl-show="unit.unit_type_name" class="hlp-fact"><dt class="hlp-fact-t hlp-fact-t">Type</dt><dd data-hl="unit.unit_type_name" class="hlp-fact-v hlp-fact-v">—</dd></div><div data-hl-show="unit.bedrooms" class="hlp-fact"><dt class="hlp-fact-t hlp-fact-t">Bedrooms</dt><dd data-hl="unit.bedrooms" class="hlp-fact-v hlp-fact-v">—</dd></div><div data-hl-show="unit.bathrooms" class="hlp-fact"><dt class="hlp-fact-t hlp-fact-t">Bathrooms</dt><dd data-hl="unit.bathrooms" class="hlp-fact-v hlp-fact-v">—</dd></div><div data-hl-show="unit.parking" class="hlp-fact"><dt class="hlp-fact-t hlp-fact-t">Garage Options</dt><dd data-hl="unit.parking" class="hlp-fact-v hlp-fact-v">—</dd></div><div data-hl-show="unit.unit_area" class="hlp-fact"><dt class="hlp-fact-t hlp-fact-t">Total size</dt><dd class="hlp-fact-v hlp-fact-v"><span data-hl="unit.unit_area">—</span> m<sup>2</sup></dd></div></dl><h3>Your choices</h3><dl data-hl-list="spec" class="hlp-facts hlp-facts"><div data-hl-row="" class="hlp-fact hlp-tpl"><dt data-hl="label" class="hlp-fact-t hlp-fact-t">Choice</dt><dd data-hl="value" class="hlp-fact-v hlp-fact-v">—</dd></div></dl><p data-hl-empty="spec">No upgrades added yet.</p><h3>Monthly costs</h3><dl class="hlp-facts hlp-facts"><div data-hl-show="levy_cents" class="hlp-fact"><dt class="hlp-fact-t hlp-fact-t">Levy</dt><dd data-hl="levy_cents" class="hlp-fact-v hlp-fact-v">—</dd></div><div data-hl-show="rates_cents" class="hlp-fact"><dt class="hlp-fact-t hlp-fact-t">Rates</dt><dd data-hl="rates_cents" class="hlp-fact-v hlp-fact-v">—</dd></div></dl><p>Estimates only. Rates are set by the city.</p></div><div><div class="hlp-ledger"><h3>Price</h3><div data-hl-show="addons.0" class="hlp-line"><span data-hl="unit.display_name">Your home</span><span data-hl="unit_price_cents" class="hlp-num">—</span></div><div data-hl-list="addons"><div data-hl-row="" class="hlp-line hlp-tpl"><span data-hl="name">Add-on</span><span data-hl="price_cents" class="hlp-num">—</span></div></div><div class="hlp-line hlp-total"><span>Purchase price</span><span data-hl="total_cents" class="hlp-num">—</span></div><div class="hlp-line hlp-line-small"><span>Includes VAT at <span data-hl="vat_pct">15</span>%</span><span data-hl="vat_cents" class="hlp-num">—</span></div><div data-hl-show="agreed_extras.0" class="hlp-rule"></div><h3 data-hl-show="agreed_extras.0">Added since you reserved</h3><div data-hl-show="agreed_extras.0" data-hl-list="extras"><div data-hl-row="" class="hlp-line hlp-tpl"><span data-hl="name">Upgrade</span><span data-hl="price_cents" class="hlp-num">—</span></div></div><div data-hl-show="agreed_extras.0" class="hlp-line hlp-total"><span>Total including extras</span><span data-hl="grand_total_cents" class="hlp-num">—</span></div><p data-hl-show="agreed_extras.0">Added after your Offer to Purchase, and confirmed with you in writing.</p><div data-hl-buyer-note="" data-hl-show="buyer_note"><h3>A note from our team</h3><p data-hl="buyer_note">Note from sales</p></div><div class="hlp-rule"></div><div class="hlp-line hlp-line-small"><span>Reservation fee paid</span><span data-hl="reservation_fee_cents" class="hlp-num">—</span></div><div data-hl-show="purchase_deposit_cents" class="hlp-line hlp-line-small"><span>Purchase deposit</span><span data-hl="purchase_deposit_cents" class="hlp-num">—</span></div><div data-hl-show="purchase_deposit_paid_cents" class="hlp-line hlp-line-small"><span>Deposit received</span><span data-hl="purchase_deposit_paid_cents" class="hlp-num">—</span></div><p>This holds your home. Your deposit is arranged separately with our sales team.</p></div><dl class="hlp-facts hlp-memo hlp-facts hlp-memo"><div data-hl-show="configuration.finance_upgrades" class="hlp-fact"><dt class="hlp-fact-t hlp-fact-t">Upgrades financed</dt><dd data-hl="configuration.finance_upgrades" class="hlp-fact-v hlp-fact-v">—</dd></div><div data-hl-show="configuration.include_bond_cost" class="hlp-fact"><dt class="hlp-fact-t hlp-fact-t">Bond costs included</dt><dd data-hl="configuration.include_bond_cost" class="hlp-fact-v hlp-fact-v">—</dd></div><div class="hlp-fact"><dt class="hlp-fact-t hlp-fact-t">Reservation number</dt><dd data-hl="reference" class="hlp-fact-v hlp-fact-v">—</dd></div></dl></div></div></section></div><div data-hl-tab-panel="documents" class="hl-tabpanel"><section><h2>Floor plans</h2><p>The plans for your home, to open or save.</p><div data-hl-list="floorplans" class="hlp-list"><a data-hl-row="" data-hl-attr="href:url" href="#" class="hlp-doc hlp-tpl"><span class="hlp-doc-mark hlp-doc-mark-alt"></span><span data-hl="label" class="hlp-doc-name">Floor plan</span><span class="hlp-doc-go"></span></a></div><div data-hl-empty="floorplans" class="hlp-empty">Your floor plans will appear here.</div></section><section><h2>About your development</h2><p>The brochure, finishes and rules for your development. Each one opens in a new tab.</p><div data-hl-list="property-documents" class="hlp-list"><a data-hl-row="" data-hl-attr="href:url" href="#" class="hlp-doc hlp-tpl"><span class="hlp-doc-mark hlp-doc-mark-alt"></span><span data-hl="label" class="hlp-doc-name">Document</span><span class="hlp-doc-go">View</span></a></div><div data-hl-empty="property-documents" class="hlp-empty"><p class="hlp-empty-title">Nothing here yet.</p><p>The supporting documents for your development will appear here.</p></div></section><section><h2>Your documents</h2><p>Signed copies appear here as they come back to us. Each one opens in a new tab.</p><div data-hl-list="documents" class="hlp-list"><a data-hl-row="" data-hl-attr="href:url" href="#" class="hlp-doc hlp-tpl"><span class="hlp-doc-mark"></span><span data-hl="label" class="hlp-doc-name">Document</span><span class="hlp-doc-go">View</span></a></div><div data-hl-empty="documents" class="hlp-empty"><p class="hlp-empty-title">Nothing here yet.</p><p>Your signed Offer to Purchase and the rest of your paperwork will appear here as each one is completed. We will let you know when they do.</p></div></section></div><div data-hl-tab-panel="team" class="hl-tabpanel hlp-teamtab"><div><h2>The people on your home</h2><p class="hlp-lede">Heartland, your builder, and the conveyancing and bond team. They know your deal - reach out to them first.</p></div><section data-hl-group="heartland"><h3>Heartland</h3><div data-hl-list="team:heartland" class="hlp-team"><div data-hl-row="" class="hlp-person hlp-tpl"><img data-hl-attr="src:photo" data-hl-show="has_photo" alt="" class="hlp-person-img"/><div><div data-hl="name" class="hlp-person-name">Name</div><div data-hl="position" class="hlp-person-role">Role</div><div data-hl-show="has_company" data-hl="company" class="hlp-person-co">Company</div><div data-hl-show="has_bio" data-hl="bio" class="hlp-person-bio">Bio</div><a data-hl-show="has_site" data-hl="website_label" data-hl-attr="href:website_url" href="#" class="hlp-person-site">Visit website</a><div class="hlp-person-reach"><a data-hl-show="has_phone" data-hl="phone" data-hl-attr="href:phone_href" href="#" class="hlp-contact-link">Phone</a><a data-hl-show="has_email" data-hl="email" data-hl-attr="href:email_href" href="#" class="hlp-contact-link">Email</a></div></div></div></div></section><section data-hl-group="builder"><h3>Builder</h3><div data-hl-list="team:builder" class="hlp-team"><div data-hl-row="" class="hlp-person hlp-tpl"><img data-hl-attr="src:photo" data-hl-show="has_photo" alt="" class="hlp-person-img"/><div><div data-hl="name" class="hlp-person-name">Name</div><div data-hl="position" class="hlp-person-role">Role</div><div data-hl-show="has_company" data-hl="company" class="hlp-person-co">Company</div><div data-hl-show="has_bio" data-hl="bio" class="hlp-person-bio">Bio</div><a data-hl-show="has_site" data-hl="website_label" data-hl-attr="href:website_url" href="#" class="hlp-person-site">Visit website</a><div class="hlp-person-reach"><a data-hl-show="has_phone" data-hl="phone" data-hl-attr="href:phone_href" href="#" class="hlp-contact-link">Phone</a><a data-hl-show="has_email" data-hl="email" data-hl-attr="href:email_href" href="#" class="hlp-contact-link">Email</a></div></div></div></div></section><section data-hl-group="conveyancer-bond"><h3>Conveyancer &amp; Bond</h3><div data-hl-list="team:conveyancer-bond" class="hlp-team"><div data-hl-row="" class="hlp-person hlp-tpl"><img data-hl-attr="src:photo" data-hl-show="has_photo" alt="" class="hlp-person-img"/><div><div data-hl="name" class="hlp-person-name">Name</div><div data-hl="position" class="hlp-person-role">Role</div><div data-hl-show="has_company" data-hl="company" class="hlp-person-co">Company</div><div data-hl-show="has_bio" data-hl="bio" class="hlp-person-bio">Bio</div><a data-hl-show="has_site" data-hl="website_label" data-hl-attr="href:website_url" href="#" class="hlp-person-site">Visit website</a><div class="hlp-person-reach"><a data-hl-show="has_phone" data-hl="phone" data-hl-attr="href:phone_href" href="#" class="hlp-contact-link">Phone</a><a data-hl-show="has_email" data-hl="email" data-hl-attr="href:email_href" href="#" class="hlp-contact-link">Email</a></div></div></div></div></section><div data-hl-team-empty="" class="hlp-empty">Your Heartland contact will be listed here.</div></div></div></div></div><div class="w-embed w-script"><!-- ===========================================================================
+     THE OWNERS PORTAL. This is the ONLY portal page: /portal-order and
+     /portal-documents are signposts that forward into a tab here. The FOUR screens are
+     [data-hl-tab-panel] siblings, and switching between them costs no request -
+     member_reservations_view already returned everything all four need in the single
+     auth exchange.
+
+     THIS PAGE IS NOT GATED BY A MEMBERSTACK PLAN, and that is deliberate. The guard is
+     the member endpoint, which scopes by the memberstack_id on the member's OWN row -
+     never by anything the browser sends. Do not gate this page on a per-property plan:
+     a two-development buyer holds two plans and one page has to serve both.
+
+     THIS PAGE ALSO SERVES THE STAFF PREVIEW. /portal?preview=<uuid> forks BEFORE the
+     Memberstack check. Since 13 Nov the sales console (sales.heartland.co.za) opens it with a
+     one-off note in the url fragment, /portal?preview=<uuid>#pt=<note>; the bundle strips the
+     fragment, trades the note at POST /public/portal-preview for the buyer's view plus a
+     30-minute read-only session (kept in sessionStorage per reservation). The old staff-token
+     path stays until /sales-console retires.
+     See claude/heartland-staff-buyer-preview.md.
+
+     THE TAB CLICK IS HANDLED IN CAPTURE, and that is not a style choice. The SITE'S OWN
+     FOOTER CODE binds a jQuery page-transition handler to every anchor - preventDefault,
+     a fade, then window.location = href - so in the bubble phase it ran first and every
+     tab change on desktop was a full page load. Site-wide code is not reachable through
+     the Webflow API; the bundle wins the click instead. If tabs ever start reloading the
+     page again, that script is the first place to look.
+
+     REVEALING A BLOCK DOES NOT DECIDE ITS LAYOUT. show() used to write display:block on
+     everything it revealed, and an inline style beats a class - which flattened the
+     deadline card's flex row and every document row. It clears the inline value now and
+     only falls back to block when that leaves the element hidden.
+
+     PINNED TO A COMMIT. @main IS NOT A POINTER TO THE LATEST COMMIT: jsDelivr resolves a
+     branch to a specific commit and caches THAT RESOLUTION separately from the file, so
+     a purge - which clears the file - cannot fix a stale branch. A sha url is immutable,
+     max-age=31536000. Full account: claude/heartland-cdn-cache.md.
+
+     ON SIZE: 216 KB of source is 66 KB over the wire, one request, cached for a year -
+     less than half what Webflow's own script costs on this page. Do not minify without
+     also solving how a stack trace gets read afterwards.
+     See claude/heartland-bundle-size.md.
+
+     AFTER EVERY PUSH: read the newest commit sha and write it into every embed that
+     loads the bundle, then publish. No purge.
+       https://api.github.com/repos/daniellun-tov/heartland-scripts/commits?path=heartland-reserve.js&per_page=1
+     Verify by fetching the pinned url and checking a string you just changed.
+
+     c19c7f0   1 Sep 05:56Z  gallery lightbox; collapsed nav switches a tab
+     65cf059   1 Sep 07:05Z  tabs handled in capture; list rows keep their own display
+     72f5798   1 Sep 08:34Z  revealing a block no longer overwrites its layout
+     a6b87ba   1 Sep 09:46Z  contact details on the team cards
+     13ddcdd  21 Oct         heartland-reserve.js from c2ff5d7 (20 Oct): signed-in member
+                             with no reservation is linked to their development's
+                             availability (auth/memberstack interests).
+     505f039  21 Oct         the skin (HLSkin): Sanford-page finish, every value a theme
+                             token; dark countdown band, numbered track.
+     01e0cf8  30 Oct         mobile overflow: total-row label wraps, the figure stays inside
+                             its card; reference no longer breaks at its hyphen.
+     000ba76  13 Nov         buyer-preview note: #pt= fragment redeemed at
+                             /public/portal-preview. Also carries 4c313e0 (3 Nov, rand format:
+                             ordinary spaces, never U+00A0), which this embed had not picked up.
+     4d3983e  16 Nov         gallery shows an identical image once (Your home = Aerial view
+                             on Sanford after the base-model swap to the 3D render).
+     dd66718  18 Nov         'Your choices' reads HLRender.choices, the list the reserve flow
+                             shares; adds Storage and Smart lock (Outeniqua).
+     50c805d  19 Nov         build and move-in have sub-stages (Owner Pipeline handover):
+                             ten labels (Upgrade meeting ... Owner), the tracker walks
+                             finance, build and move-in, no countdown on the new steps.
+                             main, dd66718 + this change only. test-portal 483 (local).
+     e10bee4  20 Nov         slides cover card ([data-hl-slides-card], first in the side
+                             column) with deck titles; the deck opens in the gallery
+                             lightbox (swipe, preload) and .hl-sl-box is gone; deadlines
+                             read "Sunday 22 November @ 2pm", rounded up to the hour in
+                             SAST. Page: P1 side column (slides, OTP, Your reservation,
+                             contacts) at 360px; per-step slide hosts removed.
+                             test-portal 558 (local).
+     =========================================================================== -->
+
+</div>
+
+
+
+
+
+
+
+<!-- Old page-transition script removed 21 Sep 2026 — replaced by the page loader v2 in site head. -->
+
+
+
+
+</body>
+</html>
