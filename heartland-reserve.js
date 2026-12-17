@@ -2683,7 +2683,8 @@
      property, so they live in this file rather than in a CMS collection nobody would
      remember to fill in when a development launches. */
 
-  var SLIDE_CDN = "https://cdn.prod.website-files.com/61110f294933f9d0faf6d77f/";
+  /* 17 Dec 2026: the slides moved off Webflow's file host (plan ends 20 Dec) to R2, same file names. */
+  var SLIDE_CDN = "https://media.heartland.co.za/hl-media/wf/v1/";
 
   var SLIDE_DECKS = {
     "Heartland_01_After_Reserving": [
