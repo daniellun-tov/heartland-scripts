@@ -169,7 +169,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     ok("the reservation renders through the shared contract",
        b.$('[data-hl="unit.name"]').textContent === "Sanford Heart 06");
     ok("money is formatted, not printed raw",
-       b.$('[data-hl="total_cents"]').textContent === "R 3 595 000,00");
+       b.$('[data-hl="total_cents"]').textContent === "R 3 595 000");
     ok("the property's colours are written onto the theme root",
        b.$('[data-hl-theme]').style.getPropertyValue('--hl-primary') === '#8a9380');
     ok("and the property is named on the document, for any CSS that wants it",
@@ -1430,7 +1430,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const ad = rows(b, 'addons');
     ok("add-ons render with their own prices", ad.length === 1 &&
        ad[0].querySelector('[data-hl="name"]').textContent === "Custom Pergola" &&
-       ad[0].querySelector('[data-hl="price_cents"]').textContent === "R 125 000,00");
+       ad[0].querySelector('[data-hl="price_cents"]').textContent === "R 125 000");
     ok("and the empty state stands aside", !b.shown('[data-hl-empty="addons"]'));
   }
 
@@ -1467,16 +1467,16 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     ok("upgrades agreed after reserving render as their own list", ex.length === 2);
     ok("with the frozen name and the agreed price",
        ex[0].querySelector('[data-hl="name"]').textContent === "Garage" &&
-       ex[0].querySelector('[data-hl="price_cents"]').textContent === "R 125 000,00");
+       ex[0].querySelector('[data-hl="price_cents"]').textContent === "R 125 000");
 
     /* The distinction the whole model turns on: an extra agreed a month later must
        not silently restate the figure the Offer to Purchase was signed at. */
     ok("the signed purchase price is untouched by them",
-       b.$('[data-hl="total_cents"]').textContent === "R 6 595 000,00");
+       b.$('[data-hl="total_cents"]').textContent === "R 6 595 000");
     ok("the extras carry their own total",
-       b.$('[data-hl="agreed_extras_total_cents"]').textContent === "R 173 500,00");
+       b.$('[data-hl="agreed_extras_total_cents"]').textContent === "R 173 500");
     ok("and the sum of the two is a THIRD figure, not a replacement",
-       b.$('[data-hl="grand_total_cents"]').textContent === "R 6 768 500,00");
+       b.$('[data-hl="grand_total_cents"]').textContent === "R 6 768 500");
     ok("reserve-time add-ons stay in their own list",
        rows(b, 'addons').length === 1 &&
        rows(b, 'addons')[0].querySelector('[data-hl="name"]').textContent === "Custom Pergola");
@@ -2609,6 +2609,155 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const root = b.d.querySelector('[data-hl-theme]') || b.d.documentElement;
     ok("a theme without the new tokens leaves them unset (the skin derives them)",
        root.style.getPropertyValue('--hl-paper') === '' && root.style.getPropertyValue('--hl-primary') === '#8a9380');
+  }
+
+  /* ------------------------------- readability and next-step buttons (30 Nov 2026) */
+  /* The design pass: the CURRENT step's action is the one solid button (and is repeated in the
+     countdown band), a later step's action is outlined until it becomes current, a done step
+     is ticked and carries none; prices are whole rand; every control is sized in tokens.
+     jsdom has no layout, so this half asserts the STATE the CSS keys on and the CSS TEXT;
+     tests/test-portal-render.js measures heights, sizes and contrast in Chromium. */
+  {
+    const STEPS = '<div data-hl-portal-body>' +
+      '<div data-hl="property_name" class="hl-eyebrow">x</div><h1 data-hl="unit.display_name">x</h1>' +
+      '<div data-hl-countdown-wrap class="hl-due"><span data-hl-due></span></div>' +
+      '<div data-hl-substage="pre-qualify"><span data-hl-mark></span><div data-hl-step-action="pre-qualify"><a data-hl-step-link>Pre-qualify online</a></div></div>' +
+      '<div data-hl-substage="sign-otp"><span data-hl-mark></span><div data-hl-step-action="sign-otp"><a data-hl-step-link>Sign the Offer to Purchase</a></div></div>' +
+      '<div data-hl-substage="pay-deposit"><span data-hl-mark></span>Pay the deposit</div>' +
+      '<div data-hl-substage="bond-approval"><span data-hl-mark></span>Bond approval</div>' +
+      '<div data-hl-substage="bond-approved"><span data-hl-mark></span>Bond approved</div>' +
+      '<div data-hl-substage="transfer-attorneys"><span data-hl-mark></span>Transfer</div>' +
+      '<div data-hl-otp><div data-hl-otp-sign><a data-hl-otp-link>Sign your Offer to Purchase</a></div>' +
+      '<div data-hl-otp-signed></div><div data-hl-otp-waiting></div><div data-hl-otp-blocked></div></div>' +
+      '<div data-hl="total_cents">x</div><div data-hl="purchase_deposit_cents">x</div></div>';
+    const PAGE2 = '<div data-hl-portal data-hl-theme><div data-hl-portal-loading></div>' +
+      '<div data-hl-portal-empty><p data-hl-portal-message></p></div>' + STEPS + '</div>';
+    const link = (b, sub) => b.$('[data-hl-substage="' + sub + '"] [data-hl-step-link]');
+    const vis = el => !!el && el.closest('[data-hl-step-action]').style.display !== 'none';
+    const solids = b => b.all('[data-hl-step-link][data-hl-variant="solid"]').filter(vis);
+    const outlines = b => b.all('[data-hl-step-link][data-hl-variant="outline"]').filter(vis);
+    const rr = over => res(Object.assign({ total_cents: 889500000, purchase_deposit_cents: 88950000,
+      actions: { prequalify_url: "https://evo.example.com/apply?ref=sanford" } }, over));
+
+    /* current = pre-qualify */
+    {
+      const b = boot({ page: PAGE2, list: [rr({ deal_sub_stage: "pre-qualify" })] });
+      await wait(90);
+      ok("readability: the portal root is stamped", !!b.$('[data-hl-portal][data-hl-read]'));
+      ok("and the stylesheet is injected exactly once",
+         b.all('style[data-hl-read-css]').length === 1);
+      ok("exactly ONE solid button, and it is the current step's",
+         solids(b).length === 1 && solids(b)[0] === link(b, "pre-qualify"));
+      ok("the later step that has an action is OUTLINED",
+         outlines(b).length === 1 && outlines(b)[0] === link(b, "sign-otp"));
+      ok("the later step's link still goes to the OTP",
+         link(b, "sign-otp").getAttribute("href") === "https://sign.zoho.com/x");
+      ok("steps with no action carry no button at all",
+         b.all('[data-hl-substage="pay-deposit"] a, [data-hl-substage="bond-approval"] a, [data-hl-substage="transfer-attorneys"] a').length === 0);
+      const band = b.all('[data-hl-countdown-wrap] [data-hl-band-cta]');
+      ok("the countdown band carries the current step's action", band.length === 1);
+      ok("with the step's own label and link",
+         band[0].textContent === "Pre-qualify online" && band[0].getAttribute("href") === link(b, "pre-qualify").getAttribute("href"));
+      ok("opened away from the session, hardened",
+         band[0].getAttribute("target") === "_blank" && /noopener/.test(band[0].getAttribute("rel")));
+      ok("the side card's OTP button is the secondary one (outlined)",
+         b.$('[data-hl-otp-link]').getAttribute("data-hl-variant") === "outline");
+      ok("the band is not duplicated on a re-render", (b.w.HLPortal.render(), b.all('[data-hl-band-cta]').length === 1));
+      ok("heading hook: the HOME resolves from unit.display_name", b.$('[data-hl="unit.display_name"]').textContent === "Home 6");
+      ok("prices are whole rand: R 8 895 000", b.$('[data-hl="total_cents"]').textContent === "R 8 895 000");
+      ok("and the deposit R 889 500", b.$('[data-hl="purchase_deposit_cents"]').textContent === "R 889 500");
+      ok("no cents, no comma, and only ordinary spaces (U+0020)",
+         /^R [0-9]+( [0-9]{3})*$/.test(b.$('[data-hl="total_cents"]').textContent) &&
+         !/[  ,.]/.test(b.$('[data-hl="total_cents"]').textContent));
+    }
+    /* current = sign-otp: the button swaps to solid, the done step loses its button */
+    {
+      const b = boot({ page: PAGE2, list: [rr({ deal_sub_stage: "sign-otp" })] });
+      await wait(90);
+      ok("sign-otp current: it swaps to SOLID", solids(b).length === 1 && solids(b)[0] === link(b, "sign-otp"));
+      ok("and nothing is outlined any more", outlines(b).length === 0);
+      ok("the done pre-qualify step has no button (hidden)", !vis(link(b, "pre-qualify")));
+      ok("and is ticked as done", b.$('[data-hl-substage="pre-qualify"]').classList.contains("is-done") &&
+         b.$('[data-hl-substage="pre-qualify"] [data-hl-mark]').classList.contains("is-done"));
+      ok("the band now offers the Offer to Purchase",
+         b.$('[data-hl-band-cta]').textContent === "Sign the Offer to Purchase");
+    }
+    /* a step with no action */
+    {
+      const b = boot({ page: PAGE2, list: [rr({ deal_sub_stage: "pay-deposit" })] });
+      await wait(90);
+      ok("no action on the current step: no solid button and no band button",
+         solids(b).length === 0 && !b.$('[data-hl-band-cta]'));
+    }
+    /* blocked: the server withheld otp_url; the band goes too */
+    {
+      const b = boot({ page: PAGE2, list: [rr({ deal_sub_stage: "sign-otp", otp_url: null, is_blocked: true,
+        blocked_reason: "Deadline passed." })] });
+      await wait(90);
+      ok("blocked: no band button and no solid one", !b.$('[data-hl-band-cta]') && solids(b).length === 0);
+    }
+    /* no pre-qualify link for a development: no button, no band (never borrow another's) */
+    {
+      const b = boot({ page: PAGE2, list: [rr({ deal_sub_stage: "pre-qualify", actions: {} })] });
+      await wait(90);
+      ok("a development with no pre-qualify link offers no button and no band",
+         !vis(link(b, "pre-qualify")) && !b.$('[data-hl-band-cta]'));
+    }
+    /* the staff preview must not leave a live button */
+    {
+      const b = boot({ page: PAGE2, search: "?preview=p1", hash: "#pt=note-1", list: [rr({ deal_sub_stage: "pre-qualify" })] });
+      await wait(120);
+      const cta = b.$('[data-hl-band-cta]');
+      ok("staff preview: the band button is neutralised like the step's", !cta || !cta.getAttribute("href"));
+    }
+    /* the CSS TEXT: tokens, sizes, no stray colours */
+    {
+      const b = boot({ page: PAGE2 });
+      await wait(90);
+      const css = b.$('style[data-hl-read-css]').textContent;
+      ok("css: body text is 1rem / 500", /\[data-hl-read\]\{[^}]*font-size:1rem;font-weight:500/.test(css));
+      const mins = (css.match(/min-height:[0-9.]+rem/g) || []).map(x => parseFloat(x.split(":")[1]));
+      ok("css: every button is 3rem tall (48px) and no declared min-height is below 2.75rem (44px)",
+         /\.hl-step-btn,[^{]*\{[^}]*min-height:3rem/.test(css) && mins.length >= 3 && mins.every(v => v >= 2.75));
+      ok("css: tabs are 1rem, untransformed, untracked",
+         /\.hlp-nav-link\{[^}]*font-size:1rem[^}]*letter-spacing:0;text-transform:none/.test(css));
+      ok("css: no !important - it wins on specificity, not force", css.indexOf("!important") === -1);
+      const hexes = css.match(/.#[0-9a-fA-F]{3,8}\b/g) || [];
+      ok("css: a hex appears only as a var() fallback (the comma) or the white on the green tick",
+         hexes.length > 0 && hexes.every(h => h.charAt(0) === "," || h === ":#fff"));
+      ok("css: fonts come from the theme tokens", /var\(--hl-k-body,var\(--hl-font-body/.test(css) &&
+         /var\(--hl-k-label,var\(--hl-font-accent/.test(css) && !/font-family:[^v;]*Manrope/.test(css) && !/Righteous/.test(css));
+      ok("css: the accent face is used for labels only (not on body text selectors)",
+         !/\.hl-note[^{]*\{[^}]*--hl-r-label/.test(css));
+    }
+    /* money: the portal drops ",00"; the reserve flow does not */
+    {
+      const b = boot();
+      await wait(60);
+      const m = b.w.HLRender.money;
+      ok("whole-rand mode: R 8 895 000", m(889500000, { whole: true }) === "R 8 895 000");
+      ok("a figure with real cents keeps them: R 4 120,88", m(412088, { whole: true }) === "R 4 120,88");
+      ok("the reserve flow's default is unchanged: R 8 895 000,00", m(889500000) === "R 8 895 000,00");
+      ok("none of them contains U+00A0 or U+202F", [m(889500000, { whole: true }), m(412088, { whole: true }), m(889500000)].every(x => !/[  ]/.test(x)));
+    }
+    /* the multi-home index shows whole rand too, and still lists and switches */
+    {
+      const b = boot({ list: [res({ uuid: "a", grand_total_cents: 889500000 }), res({ uuid: "b", grand_total_cents: 359500000,
+        unit: { name: "Sanford Heart 07", display_name: "Home 7", unit_number: 7 } })] });
+      await wait(90);
+      const cardsT = b.all('[data-hl-index] [data-hl-index-row] [data-hl="grand_total_cents"]').map(e => e.textContent).sort();
+      ok("the index cards read whole rand", cardsT.join("|") === "R 3 595 000|R 8 895 000");
+      ok("and there are still two cards", b.all('[data-hl-index-row]').length === 2);
+    }
+    {
+      const b = boot({ search: "?r=b", list: [res({ uuid: "a", grand_total_cents: 889500000 }), res({ uuid: "b", grand_total_cents: 359500000,
+        unit: { name: "Sanford Heart 07", display_name: "Home 7", unit_number: 7 } })] });
+      await wait(90);
+      ok("choosing one swaps the index for the dashboard, with the switcher listing both",
+         b.w.HLPortal.get().uuid === "b" && b.shown('[data-hl-portal-body]') && !b.shown('[data-hl-portal-index]') &&
+         b.shown('[data-hl-switcher]') && b.all('[data-hl-switcher-item]').length === 2);
+      ok("and the chosen home's price is whole rand", /R 3 595 000$/.test(b.$('[data-hl="total_cents"]').textContent));
+    }
   }
 
   /* ---------------------------------------------------- inert elsewhere */
