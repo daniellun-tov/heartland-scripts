@@ -1,60 +1,37 @@
 # heartland-scripts
 
-Front-end code for Heartland Property Developers, served to the Webflow sites by
-jsDelivr. **Everything at the top level of this repo is live the moment it is pushed
-and the CDN cache clears.**
+Front-end bundles for Heartland's reserve flow, owner portal and development pages, served by jsDelivr.
 
-| File | Loaded by | Built from |
-|---|---|---|
-| `heartland-reserve.js` | the brochure sites, `/reserve-flow`, `/reserve-v2`, `/portal`, `/portal-login`, `/portal-order`, `/portal-documents` | hand-written; this file is the source |
-| `heartland-console.js` | `/sales-console` | **built** — see below |
+The working rules are in `CLAUDE.md`.
 
-Anything under `src/` is source and tooling. Nothing loads it; it is here so the build
-is reproducible by whoever picks this up next.
+| File | What it is |
+|---|---|
+| `heartland-reserve.js` | the reserve flow and the owner portal, on `/reserve-flow`, `/portal*` and the development pages |
+| `heartland-napier.js`, `heartland-polaris.js`, `heartland-sanford-v2.js`, `heartland-glenwood.js`, `heartland-chs/` | one development or residence each |
+| `heartland-sanford.js`, `heartland-sv.js`, `hl-*.js` | not loaded by `heartland-site`. Check whether another site still loads one before changing or removing it |
+| `heartland-console.js` | the old sales console, replaced by the `heartland-sales` repo (sales.heartland.co.za) in November 2026 |
 
-## The console is built, the reserve flow is not
+`src/` holds page snippets, tracking imports and tooling; nothing loads it. `src/build_console.py` built the old console from an HTML file that has been deleted, so it no longer runs.
 
-`heartland-console.js` is generated. Do not edit it — the header says so too, and an edit
-would be silently overwritten by the next build.
+## How a change reaches the live site
 
-```
-src/heartland-sales-console.html   the source you edit; opens in a browser as-is
-src/build_console.py               the build
-heartland-console.js               the output, and the only file the CDN serves
-```
+`www.heartland.co.za` (repo `heartland-site`) loads each file at a **pinned commit**, some with an integrity hash. A push here changes nothing on www by itself:
 
-```sh
-python3 src/build_console.py
-```
+1. Merge the change here and note the commit SHA.
+2. In `heartland-site`, change the pin to that SHA, and the `integrity` hash where there is one, in a pull request.
+3. Check the page on that branch's preview before it is merged.
 
-The HTML stays the source of truth because it is the only form you can open and click
-through without a build. The build lifts its `<template>` into a JS string and swaps the
-three-line bootstrap that read that template out of the page. It fails loudly rather than
-guessing if either boundary has moved.
-
-## After any push
-
-Purge, then **verify what the CDN actually returns**:
-
-```
-https://purge.jsdelivr.net/gh/daniellun-tov/heartland-scripts@main/heartland-console.js
-https://purge.jsdelivr.net/gh/daniellun-tov/heartland-scripts@main/heartland-reserve.js
-```
-
-> A purge reporting `finished` is **not** proof. On 25 Aug 2026 a push sat behind the
-> jsDelivr cache for over an hour *including after a successful purge*, and the reserve
-> flow rendered blank the whole time. Open the `cdn.jsdelivr.net` URL and look for the
-> change you just made.
-
-Both files are pinned to `@main`, so a push reaches production without a Webflow publish.
-That is the point, and it is also the risk: **there is no staging.** Run the test suite
-before pushing.
+A page outside `heartland-site` that loads a file `@main` would get a push straight away, once the CDN cache clears. Whether any still does has not been checked since the move off Webflow, so treat a push to `main` as live. To clear the cache, open `https://purge.jsdelivr.net/gh/daniellun-tov/heartland-scripts@main/<file>`, then open the `cdn.jsdelivr.net` address and look for the change: on 25 Aug 2026 a purge reported `finished` while the old file was still served for over an hour.
 
 ## Tests
 
-The suites are not in this repo yet. `test-editors.js` runs the console in jsdom against
-the **built bundle** — not the HTML — so a build that dropped the template or broke the
-bootstrap fails the suite rather than the sales team's morning.
+```sh
+npm install --prefix tests      # once
+./tests/run.sh                  # every suite
+./tests/run.sh reserve portal   # just those
+```
+
+The suites stub `fetch`, so they show the page handles the answers it is given, not that Xano gives them. `tests/README.md` explains each family. GitHub runs them only when `heartland-console.js` or `tests/` changes, so run them yourself after changing any other bundle.
 
 ## Reserve-flow step events (Pulse bridge E)
 
