@@ -86,7 +86,7 @@
   var XP = /^xano$/i.test(PAGE.getAttribute("data-sd2-prices") || "") || /[?&]sd2_prices=xano\b/.test(w.location.search);
   var XANO = "https://x7aj-untn-pq4t.n7e.xano.io/api:i0YhKPAV";
   var XP_PROPERTY = "sanford";
-  var FROM = { dev: 0, byLetter: {} };            // public from-prices (rand), only when the basis is "available"
+  var FROM = { dev: 0, byLetter: {}, known: false };   // public from-prices (rand), only when the basis is "available"; known once Xano has answered
   var MP = { ok: false, tok: "", busy: false };   // member prices state; tok = Xano token, memory only
   var BOOTED = false;
   var RAND_RE = /R\s*\d/;
@@ -1399,7 +1399,14 @@
     qsa("[data-sd2-bar] [data-sd2-from]").forEach(function (el) { if (!fromPrice()) { el.removeAttribute("data-sd2-from"); } });
   }
 
-  /* Public: development and per-type from-prices. Failure leaves them at 0 ("On consultation"). */
+  /* A from-price on the page. Until Xano has answered, the page's own HTML (written at build) stands:
+     painting a fallback over it flashed "On consultation" on every load. */
+  function paintFrom(el, m, none) {
+    if (m && isFinite(m)) { el.textContent = money(m); }
+    else if (!XP || FROM.known) { el.textContent = none; }
+  }
+
+  /* Public: development and per-type from-prices. Failure leaves the page's own HTML as it is. */
   function xpInventory() {
     if (!XP || !w.fetch) { return; }
     w.fetch(XANO + "/public/inventory?property=" + XP_PROPERTY)
@@ -1407,6 +1414,7 @@
       .then(function (j) {
         if (!j) { return; }
         var cents = function (o) { return o && o.price_from_basis === "available" && o.price_from_cents > 0 ? Math.round(o.price_from_cents / 100) : 0; };
+        FROM.known = true;
         FROM.dev = cents(j);
         FROM.byLetter = {};
         (j.types || []).forEach(function (t) {
@@ -1499,7 +1507,7 @@
       else if (k === "reserved") { el.textContent = String(reserved); }
       else if (k === "sold") { el.textContent = String(sold); }
       else if (k === "total") { el.textContent = String(UNITS.length); }
-      else if (k === "from-price") { el.textContent = from && isFinite(from) ? money(from) : "On consultation"; }
+      else if (k === "from-price") { paintFrom(el, from, "On consultation"); }
     });
     // Type cards: "N homes · M available" and the from-price per type.
     Object.keys(TYPES).forEach(function (k) {
@@ -1512,7 +1520,7 @@
       if (f) {
         var pool = av.length ? av : (PRE ? us : []);
         var m = XP ? (FROM.byLetter[t.letter] || 0) : (pool.length ? Math.min.apply(null, pool.map(function (u) { return u.price || Infinity; })) : 0);
-        f.textContent = m && isFinite(m) ? money(m) : "on consultation";
+        paintFrom(f, m, "on consultation");
       }
       var fb = qs(".sd2_filter[data-filter=\"" + k + "\"]");
       if (fb && t.desc && !fb.getAttribute("data-labelled")) {
@@ -2664,7 +2672,7 @@
         if (el.hasAttribute("data-sd2-price") || /^(home|rate|years|dep-pct)$/.test(el.getAttribute("data-sd2-fin") || "")) { return; }
         el.setAttribute("data-sd2-price", "derived");
       });
-      qsa("[data-sd2-wl=from]").forEach(function (el) { el.textContent = f ? money(f) : "On consultation"; });
+      qsa("[data-sd2-wl=from]").forEach(function (el) { paintFrom(el, f, "On consultation"); });
     }
     /* Delegated clicks below listen in the CAPTURE phase on document. nativeAnchors() stops
        propagation at every in-page link in the bubble phase, so a bubble listener up here
